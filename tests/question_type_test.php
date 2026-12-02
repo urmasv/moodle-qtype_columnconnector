@@ -33,8 +33,8 @@ require_once($CFG->dirroot . '/question/type/columnconnector/questiontype.php');
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_columnconnector
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector::class)]
 final class question_type_test extends \advanced_testcase {
     /**
      * Create a test question in the question bank.

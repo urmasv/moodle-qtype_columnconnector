@@ -31,9 +31,9 @@ require_once($CFG->dirroot . '/mod/quiz/locallib.php');
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \backup_qtype_columnconnector_plugin
+ * @covers     \restore_qtype_columnconnector_plugin
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\backup_qtype_columnconnector_plugin::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\restore_qtype_columnconnector_plugin::class)]
 final class backup_test extends \advanced_testcase {
     /**
      * Backing up a course and restoring it into a new course keeps the content and the cell images.

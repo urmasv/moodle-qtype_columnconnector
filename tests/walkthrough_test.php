@@ -31,9 +31,9 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_columnconnector_renderer
+ * @covers     \qtype_columnconnector_question
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_renderer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_question::class)]
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
      * Response in JSON form.

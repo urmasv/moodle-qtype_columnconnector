@@ -32,8 +32,8 @@ require_once($CFG->dirroot . '/question/type/columnconnector/question.php');
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_columnconnector_question
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_question::class)]
 final class question_test extends \advanced_testcase {
     /**
      * Helper: build a connection.

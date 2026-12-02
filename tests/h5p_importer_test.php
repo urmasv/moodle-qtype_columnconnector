@@ -24,8 +24,8 @@ use qtype_columnconnector_h5p_importer;
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_columnconnector_h5p_importer
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_h5p_importer::class)]
 final class h5p_importer_test extends \advanced_testcase {
     /** @var string 1×1 PNG image. */
     public const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

@@ -31,9 +31,9 @@ require_once($CFG->dirroot . '/question/engine/lib.php');
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_columnconnector
+ * @covers     \qtype_columnconnector_question
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_question::class)]
 final class statistics_test extends \advanced_testcase {
     /**
      * Response in JSON form.
