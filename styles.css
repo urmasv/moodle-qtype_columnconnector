@@ -1,4 +1,4 @@
-/* columnconnector küsimusetüübi stiilid. Kohandatud H5P.ColumnConnector põhjal. */
+/* Styles for the columnconnector question type. Adapted from H5P.ColumnConnector. */
 
 .que.columnconnector .cc-container {
     box-sizing: border-box;
@@ -163,7 +163,7 @@
     outline: none;
 }
 
-/* Lahtri valikunupp katab kogu lahtri; sisu jääb nupust väljapoole (lingid on eraldi juhtelemendid). */
+/* The cell selection button covers the whole cell; the content stays outside the button (links are separate controls). */
 .que.columnconnector .cc-cell-select {
     position: absolute;
     top: 0;
@@ -190,7 +190,7 @@
     cursor: default;
 }
 
-/* Sisu on nupu kohal, kuid laseb klõpsud nupuni; lingid jäävad klikitavaks. */
+/* The content is above the button but lets clicks through to the button; links stay clickable. */
 .que.columnconnector .cc-cell .cc-cell-content {
     position: relative;
     z-index: 1;
@@ -228,7 +228,7 @@
     align-items: flex-start;
 }
 
-/* Pildi suurus — kehtib nii teksti kohal kui ka tekstist vasakul. */
+/* Image size — applies both above the text and to the left of the text. */
 .que.columnconnector .cc-cell-content.cc-cell-size-small:not(.cc-cell-content-image-left) .cc-cell-image {
     max-width: 50%;
 }
@@ -274,7 +274,7 @@
     -webkit-user-drag: none;
 }
 
-/* Teksti kohal oleva pildi joondus lahtris. */
+/* Alignment of an image above the text in the cell. */
 .que.columnconnector .cc-cell-content.cc-cell-align-center .cc-cell-image {
     align-self: center;
 }
@@ -316,7 +316,7 @@
     flex-wrap: wrap;
 }
 
-/* Ainult ekraanilugejatele mõeldud tekst. */
+/* Text for screen readers only. */
 .que.columnconnector .cc-sr-only {
     position: absolute;
     width: 1px;
@@ -329,7 +329,7 @@
     white-space: nowrap;
 }
 
-/* Horisontaalne ridade paigutus. Sisemine mudel jääb tulbapõhiseks. */
+/* Horizontal row layout. The internal model stays column-based. */
 .que.columnconnector .cc-layout-rows .cc-columns {
     display: flex;
     flex-direction: column;
@@ -379,7 +379,7 @@
     }
 }
 
-/* Eelvaatejoon lahendamisel. */
+/* Preview line while answering. */
 .que.columnconnector .cc-line-preview {
     fill: none;
     stroke: #737373;
@@ -390,7 +390,7 @@
     pointer-events: none;
 }
 
-/* ---- Visuaalne autoritoimetaja ---- */
+/* ---- Visual authoring editor ---- */
 .cc-editor-root {
     width: 100%;
 }
@@ -515,7 +515,7 @@
     margin-top: 0.2rem;
 }
 
-/* Toimetaja: lahtri pildivalik. */
+/* Editor: cell image selection. */
 .cc-editor-root .cc-ed-imgrow {
     display: flex;
     align-items: center;
@@ -539,7 +539,7 @@
     object-fit: cover;
 }
 
-/* Toimetaja: lingi sisestamise rida. */
+/* Editor: link entry row. */
 .cc-editor-root .cc-ed-rte-linkrow {
     display: flex;
     flex-wrap: wrap;

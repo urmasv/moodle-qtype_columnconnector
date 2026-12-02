@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * qtype_columnconnector administreerimisseaded.
+ * Administration settings for qtype_columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin

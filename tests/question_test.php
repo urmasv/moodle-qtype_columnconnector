@@ -27,7 +27,7 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 require_once($CFG->dirroot . '/question/type/columnconnector/question.php');
 
 /**
- * columnconnector küsimuse hindamise ja abimeetodite testid.
+ * Tests for the grading and helper methods of the columnconnector question.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -36,12 +36,12 @@ require_once($CFG->dirroot . '/question/type/columnconnector/question.php');
 #[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_question::class)]
 final class question_test extends \advanced_testcase {
     /**
-     * Abifunktsioon: ehita ühendus.
+     * Helper: build a connection.
      *
-     * @param int $fc lähtetulp
-     * @param int $fr lähterida
-     * @param int $tc sihttulp
-     * @param int $tr sihtrida
+     * @param int $fc source column
+     * @param int $fr source row
+     * @param int $tc target column
+     * @param int $tr target row
      * @return array
      */
     protected function conn(int $fc, int $fr, int $tc, int $tr): array {
@@ -49,7 +49,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Vastus JSON-kujul.
+     * Response in JSON form.
      *
      * @param array ...$connections
      * @return array
@@ -59,7 +59,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Kõik õige annab täispunktid.
+     * All correct gives full marks.
      */
     public function test_all_correct(): void {
         $key = [$this->conn(0, 0, 1, 0), $this->conn(0, 1, 1, 1)];
@@ -71,7 +71,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Suund ei loe: sama ühendus vastupidises järjekorras.
+     * Direction does not matter: the same connection in reverse order.
      */
     public function test_direction_independent(): void {
         $key = [$this->conn(0, 0, 1, 0)];
@@ -81,7 +81,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Üks õige ja üks vale annab 0 punkti.
+     * One correct and one incorrect gives 0 points.
      */
     public function test_one_correct_one_wrong(): void {
         $key = [$this->conn(0, 0, 1, 0), $this->conn(0, 1, 1, 1)];
@@ -94,7 +94,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Osaliselt õige vastus ilma valedeta annab osalise murdosa.
+     * A partially correct response without incorrect connections gives a partial fraction.
      */
     public function test_partial_no_wrong(): void {
         $key = [$this->conn(0, 0, 1, 0), $this->conn(0, 1, 1, 1)];
@@ -104,7 +104,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Negatiivne kogusumma piiratakse nulliga.
+     * A negative total is clamped to zero.
      */
     public function test_negative_clamped(): void {
         $key = [$this->conn(0, 0, 1, 0)];
@@ -115,7 +115,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Duplikaadid eemaldatakse dekodeerimisel.
+     * Duplicates are removed when decoding.
      */
     public function test_decode_deduplicates(): void {
         $raw = json_encode([$this->conn(0, 0, 1, 0), $this->conn(1, 0, 0, 0)]);
@@ -123,7 +123,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Mitte-naabertulpade ja vigased ühendused lükatakse tagasi.
+     * Connections between non-neighbouring columns and invalid connections are rejected.
      */
     public function test_invalid_connections_rejected(): void {
         $raw = json_encode([
@@ -136,7 +136,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Hindamine küsimuse kaudu.
+     * Grading through the question.
      */
     public function test_grade_response(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -150,7 +150,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Õige vastus annab täispunktid ja on täielik.
+     * The correct response gives full marks and is complete.
      */
     public function test_get_correct_response(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -161,7 +161,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Vastuse täielikkus ja valideerimisteade.
+     * Completeness of the response and the validation message.
      */
     public function test_is_complete_and_validation(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -173,7 +173,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Sama vastus suunast ja järjekorrast sõltumata.
+     * The same response regardless of direction and order.
      */
     public function test_is_same_response(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -184,25 +184,25 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Vastuse kokkuvõte kasutab lahtrite teksti.
+     * The response summary uses the cell texts.
      */
     public function test_summarise_response(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
-        $this->assertEquals('Üks – 1; Kaks – 2', $q->summarise_response(
+        $this->assertEquals('One – 1; Two – 2', $q->summarise_response(
             $this->response($this->conn(0, 0, 1, 0), $this->conn(0, 1, 1, 1))
         ));
         $this->assertEquals('', $q->summarise_response([]));
     }
 
     /**
-     * Ilma tekstita lahtrit kirjeldab alt-tekst või asukoht.
+     * A cell without text is described by its alt text or position.
      */
     public function test_describe_cell_fallbacks(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
         $q->columns[0]['cells'][0]['text'] = '';
-        $q->columns[0]['cells'][0]['alt'] = 'Lipp';
+        $q->columns[0]['cells'][0]['alt'] = 'Flag';
         $q->columns[0]['cells'][1]['text'] = '';
-        $this->assertEquals('Lipp', $q->describe_cell(['col' => 0, 'row' => 0]));
+        $this->assertEquals('Flag', $q->describe_cell(['col' => 0, 'row' => 0]));
         $this->assertEquals(
             get_string('cellposition', 'qtype_columnconnector', (object)['col' => 1, 'row' => 2]),
             $q->describe_cell(['col' => 0, 'row' => 1])
@@ -210,7 +210,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Statistika jaoks klassifitseeritakse iga lahtripaar: ühendatud või ühendamata.
+     * For the statistics every cell pair is classified: connected or not connected.
      */
     public function test_classify_response(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -222,16 +222,16 @@ final class question_test extends \advanced_testcase {
         $connected = fn($a) => get_string('statsconnected', 'qtype_columnconnector', $a);
         $notconnected = fn($a) => get_string('statsnotconnected', 'qtype_columnconnector', $a);
         $this->assertEquals([
-            '0:0-1:0' => new question_classified_response('connected', $connected('Üks – 1'), 0.5),
-            '0:0-1:1' => new question_classified_response('notconnected', $notconnected('Üks – 2'), 0),
-            '0:1-1:0' => new question_classified_response('connected', $connected('Kaks – 1'), -0.5),
-            // Tegemata õige ühendus: missingpoints = 0.
-            '0:1-1:1' => new question_classified_response('notconnected', $notconnected('Kaks – 2'), 0),
+            '0:0-1:0' => new question_classified_response('connected', $connected('One – 1'), 0.5),
+            '0:0-1:1' => new question_classified_response('notconnected', $notconnected('One – 2'), 0),
+            '0:1-1:0' => new question_classified_response('connected', $connected('Two – 1'), -0.5),
+            // Correct connection not made: missingpoints = 0.
+            '0:1-1:1' => new question_classified_response('notconnected', $notconnected('Two – 2'), 0),
         ], $classified);
     }
 
     /**
-     * Puuduva õige ühenduse murdosa arvestab missingpoints väärtust.
+     * The fraction of a missing correct connection takes missingpoints into account.
      */
     public function test_classify_response_missing_points(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -243,7 +243,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Vastuseta katse korral on iga osa "vastus puudub".
+     * For an attempt without a response, every part is "no response".
      */
     public function test_classify_response_no_response(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -255,7 +255,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Ühenduste olek ja puuduvad ühendused arvutatakse serveris.
+     * The state of the connections and the missing connections are computed on the server.
      */
     public function test_connection_feedback_and_missing(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -267,7 +267,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Lisa testküsimuse lahtritele id-d.
+     * Add ids to the cells of the test question.
      *
      * @param \qtype_columnconnector_question $q
      * @return \qtype_columnconnector_question
@@ -282,7 +282,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Ümberhindamine: lahtrite arvu muutus keelab ümberhindamise.
+     * Regrading: a change in the number of cells prevents regrading.
      */
     public function test_regrade_structure_changed(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -298,7 +298,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Ümberhindamine: sama arvu lahtrite järjekorra muutus keelab ümberhindamise.
+     * Regrading: a change in the order of the same number of cells prevents regrading.
      */
     public function test_regrade_cell_order_changed(): void {
         $q = $this->with_ids(test_question_maker::make_question('columnconnector', 'twocolumn'));
@@ -311,18 +311,18 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Ümberhindamine: lahtri sisu parandamine sama id-ga on lubatud.
+     * Regrading: correcting the cell content with the same id is allowed.
      */
     public function test_regrade_cell_content_edited_same_id(): void {
         $q = $this->with_ids(test_question_maker::make_question('columnconnector', 'twocolumn'));
         $edited = $this->with_ids(test_question_maker::make_question('columnconnector', 'twocolumn'));
-        $edited->columns[0]['cells'][0]['text'] = '<p>Üks (parandatud)</p>';
+        $edited->columns[0]['cells'][0]['text'] = '<p>One (corrected)</p>';
         $edited->answerkey = [$this->conn(0, 0, 1, 1), $this->conn(0, 1, 1, 0)];
         $this->assertNull($q->validate_can_regrade_with_other_version($edited));
     }
 
     /**
-     * Ümberhindamine: uus lahter teise id-ga samal kohal keelab ümberhindamise.
+     * Regrading: a new cell with another id in the same position prevents regrading.
      */
     public function test_regrade_cell_replaced(): void {
         $q = $this->with_ids(test_question_maker::make_question('columnconnector', 'twocolumn'));
@@ -335,7 +335,7 @@ final class question_test extends \advanced_testcase {
     }
 
     /**
-     * Ümberhindamine id-deta sisuga: võrreldakse lahtrite sisu kohtade kaupa.
+     * Regrading with content without ids: the cell content is compared position by position.
      */
     public function test_regrade_without_ids_compares_content(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');

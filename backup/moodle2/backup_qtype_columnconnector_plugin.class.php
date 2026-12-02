@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector varunduse tugi.
+ * Backup support for columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -23,11 +23,11 @@
  */
 
 /**
- * Varundab columnconnector küsimuse tüübispetsiifilised andmed.
+ * Backs up the type-specific data of a columnconnector question.
  */
 class backup_qtype_columnconnector_plugin extends backup_qtype_plugin {
     /**
-     * Kirjelda varundatav struktuur.
+     * Describe the structure to back up.
      *
      * @return backup_plugin_element
      */
@@ -47,15 +47,15 @@ class backup_qtype_columnconnector_plugin extends backup_qtype_plugin {
 
         $options->set_source_table('qtype_columnconnector', ['questionid' => backup::VAR_PARENTID]);
 
-        // Lahtrite pilte ei annoteerita siin: need asuvad küsimuse kontekstis. Need varundab
-        // ja taastab tuum get_qtype_fileareas() kaudu.
+        // The cell images are not annotated here: they are in the question context. They are backed up
+        // and restored by core via get_qtype_fileareas().
 
         return $plugin;
     }
 
     /**
-     * Küsimuse definitsiooni failialad. Väärtus on mappingu nimi itemid taastamiseks:
-     * 'question_created' tähendab, et itemid on küsimuse id.
+     * File areas of the question definition. The value is the name of the mapping for restoring the itemid:
+     * 'question_created' means that the itemid is the question id.
      *
      * @return array
      */

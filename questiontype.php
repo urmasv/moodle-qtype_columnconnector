@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector küsimusetüübi klass: salvestab ja laadib küsimuse andmeid.
+ * Question type class for columnconnector: saves and loads the question data.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -28,18 +28,18 @@ require_once($CFG->libdir . '/questionlib.php');
 require_once($CFG->dirroot . '/question/type/columnconnector/question.php');
 
 /**
- * columnconnector küsimusetüübi definitsioon.
+ * Definition of the columnconnector question type.
  *
- * Andmed hoitakse tabelis qtype_columnconnector. Salvestus ja laadimine on
- * teostatud selgesõnaliselt (mitte extra_question_fields kaudu), et tagada
- * tõrkekindel käitumine ka siis, kui kirje puudub.
+ * The data is stored in the table qtype_columnconnector. Saving and loading are
+ * implemented explicitly (not via extra_question_fields) to ensure
+ * robust behaviour even when the record is missing.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_columnconnector extends question_type {
-    /** @var array vaikeväärtused seadetele. */
+    /** @var array default values for the settings. */
     public const DEFAULTS = [
         'numcolumns' => 2,
         'layoutmode' => 'columns',
@@ -51,14 +51,14 @@ class qtype_columnconnector extends question_type {
         'missingpoints' => 0,
     ];
 
-    /** @var int tulpade minimaalne arv. */
+    /** @var int minimum number of columns. */
     public const MIN_COLUMNS = 2;
 
-    /** @var int tulpade maksimaalne arv. */
+    /** @var int maximum number of columns. */
     public const MAX_COLUMNS = 7;
 
     /**
-     * Laadi küsimuse valikud andmebaasist objekti $question->options külge.
+     * Load the question options from the database into $question->options.
      *
      * @param object $question
      * @return bool
@@ -83,9 +83,9 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Salvesta küsimuse valikud vormist (või impordist) andmebaasi.
+     * Save the question options from the form (or an import) to the database.
      *
-     * @param object $question vormiandmed
+     * @param object $question form data
      * @return object|null
      */
     public function save_question_options($question) {
@@ -93,9 +93,9 @@ class qtype_columnconnector extends question_type {
 
         $content = $this->build_content($question);
 
-        // Sama valideerimine kehtib vormi, XML-impordi ja muu salvestamise korral.
-        // Vea korral katkestab Moodle salvestamise; XML-impordil kuvatakse teade ja
-        // import tühistatakse.
+        // The same validation applies to the form, XML import and any other save.
+        // On error Moodle aborts saving; during XML import a message is shown and
+        // the import is cancelled.
         $errors = self::validate_question_data(
             $question->numcolumns ?? self::DEFAULTS['numcolumns'],
             $question->correctpoints ?? self::DEFAULTS['correctpoints'],
@@ -132,7 +132,7 @@ class qtype_columnconnector extends question_type {
             $DB->insert_record('qtype_columnconnector', $record);
         }
 
-        // Salvesta lahtrite piltide mustandiala failid küsimuse failialasse.
+        // Save the files of the cell images draft area into the question file area.
         if (isset($question->cellimages) && !empty($question->context)) {
             file_save_draft_area_files(
                 (int)$question->cellimages,
@@ -150,20 +150,20 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Kontrolli küsimuse hindamisseadistust ja sisu.
+     * Validate the grading settings and the content of the question.
      *
-     * Ühine kontroll vormile (edit_columnconnector_form::validation()) ja
-     * salvestamisele (save_question_options(), sh XML-import):
-     * - punktid õige ühenduse eest > 0, vale ja puuduva ühenduse eest <= 0;
-     * - tulpade arv 2–7 ja igas tulbas vähemalt üks lahter;
-     * - puhastatud vastusevõtmes vähemalt üks õige ühendus.
+     * Shared validation for the form (edit_columnconnector_form::validation()) and
+     * for saving (save_question_options(), incl. XML import):
+     * - points for a correct connection > 0, for incorrect and missing connections <= 0;
+     * - number of columns 2–7 and at least one cell in each column;
+     * - at least one correct connection in the cleaned answer key.
      *
      * @param mixed $numcolumns
      * @param mixed $correctpoints
      * @param mixed $incorrectpoints
      * @param mixed $missingpoints
-     * @param array $content puhastatud sisu (build_content() tulemus)
-     * @return array vormivälja nimi => veateade; tühi, kui vigu pole
+     * @param array $content cleaned content (result of build_content())
+     * @return array form field name => error message; empty if there are no errors
      */
     public static function validate_question_data($numcolumns, $correctpoints, $incorrectpoints, $missingpoints, array $content) {
         $errors = [];
@@ -196,7 +196,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Lahtripiltide failiala sätted.
+     * File area options for the cell images.
      *
      * @return array
      */
@@ -205,7 +205,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Piira tulpade arv lubatud vahemikku.
+     * Clamp the number of columns to the allowed range.
      *
      * @param mixed $value
      * @return int
@@ -215,11 +215,11 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Ehita puhastatud sisu-mudel.
+     * Build the cleaned content model.
      *
-     * Eelistab vormi välja 'contentjson'; impordil kasutab välja 'content'.
-     * Lahtri HTML puhastatakse, pildi-URL peab olema http(s) aadress ning
-     * vastusevõtmest jäetakse välja ühendused, mis viitavad puuduvale lahtrile.
+     * Prefers the form field 'contentjson'; on import the field 'content' is used.
+     * Cell HTML is cleaned, an image URL must be an http(s) address and
+     * connections referring to a missing cell are dropped from the answer key.
      *
      * @param object $question
      * @return array ['columns' => .., 'answerkey' => ..]
@@ -279,7 +279,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Puhasta ühe lahtri andmed.
+     * Clean the data of one cell.
      *
      * @param array $cell
      * @return array
@@ -299,7 +299,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Puhasta lahtri id (tähed, numbrid, '_' ja '-', kuni 32 märki).
+     * Clean a cell id (letters, digits, '_' and '-', up to 32 characters).
      *
      * @param mixed $id
      * @return string
@@ -309,29 +309,29 @@ class qtype_columnconnector extends question_type {
         return strlen($id) <= 32 ? $id : '';
     }
 
-    /** @var string uue lahtri juhusliku id eesliide. */
+    /** @var string prefix of a new random cell id. */
     public const CELL_ID_NEW = 'n';
 
-    /** @var string vanast (id-deta) sisust tuletatud id eesliide. */
+    /** @var string prefix of an id derived from old content (without ids). */
     public const CELL_ID_LEGACY = 'h';
 
     /**
-     * Anna igale lahtrile tulba piires unikaalne püsiv id.
+     * Give every cell a persistent id that is unique within its column.
      *
-     * Lahtri id jääb samaks, kui lahtrit toimetatakse või teisaldatakse, ning
-     * võimaldab ümberhindamisel tuvastada lahtrite järjekorra muutumise.
+     * The cell id stays the same when the cell is edited or moved, and
+     * makes it possible to detect a change of the cell order when regrading.
      *
-     * Režiimid id-ta lahtrite jaoks:
-     * - 'new' (salvestamine vormist, XML- ja H5P-import): lahter saab uue juhusliku id,
-     *   sest tegemist on uue või asendatud lahtriga;
-     * - 'legacy' (uuendusskript, vanade varunduste taastamine): id tuletatakse lahtri
-     *   sisust, nii et sama sisu annab igas küsimuseversioonis sama id ja eri sisu
-     *   erineva id. Nii on ka eraldi teisendatud vanade versioonide vahel tuvastatav,
-     *   kas lahtrite järjekord on muutunud.
+     * Modes for cells without an id:
+     * - 'new' (saving from the form, XML and H5P import): the cell gets a new random id,
+     *   because it is a new or replaced cell;
+     * - 'legacy' (upgrade script, restoring old backups): the id is derived from the cell
+     *   content, so the same content gives the same id in every question version and
+     *   different content a different id. This way a change of the cell order can also be
+     *   detected between old versions that were converted separately.
      *
-     * @param array $columns tulbad
-     * @param string $mode 'new' või 'legacy'
-     * @return array tulbad, kus igal lahtril on id
+     * @param array $columns columns
+     * @param string $mode 'new' or 'legacy'
+     * @return array columns in which every cell has an id
      */
     public static function assign_cell_ids(array $columns, $mode = 'new') {
         foreach ($columns as $c => $column) {
@@ -345,7 +345,7 @@ class qtype_columnconnector extends question_type {
                 } else {
                     $id = '';
                 }
-                // Id on alati lahtri esimene väli, et sama sisu annaks sama JSON-i.
+                // The id is always the first field of the cell, so that the same content gives the same JSON.
                 unset($cell['id']);
                 $cells[$r] = ['id' => $id] + $cell;
             }
@@ -357,7 +357,7 @@ class qtype_columnconnector extends question_type {
                     $base = self::CELL_ID_LEGACY . substr(sha1(self::cell_content_signature($cell)), 0, 16);
                     $id = $base;
                     for ($n = 2; isset($used[$id]); $n++) {
-                        // Sama sisuga lahtrid samas tulbas: järjekorranumber sisu esinemise järgi.
+                        // Cells with the same content in the same column: sequence number by occurrence of the content.
                         $id = $base . '-' . $n;
                     }
                 } else {
@@ -374,7 +374,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Lahtri sisu allkiri (tekst, pilt, pildi-URL, alt-tekst).
+     * Signature of the cell content (text, image, image URL, alt text).
      *
      * @param array $cell
      * @return string
@@ -389,11 +389,11 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Kas id on usaldusväärne lahtri identiteedi tunnus.
+     * Whether the id is a reliable identity marker of the cell.
      *
-     * Versiooni 1.2.1 varasem väljalase andis id-ta lahtritele asukohapõhised id-d
-     * (c<tulp>r<rida>). Need ei eristanud eri versioonides samal kohal olevaid eri
-     * lahtreid, seetõttu neid identiteedina ei kasutata.
+     * The release before version 1.2.1 gave cells without an id position-based ids
+     * (c<column>r<row>). They did not distinguish different cells in the same position
+     * across versions, therefore they are not used as an identity.
      *
      * @param string $id
      * @return bool
@@ -403,7 +403,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Eemalda sisu-JSON-ist lahtrite id-d (taastamise identiteedi võrdluseks).
+     * Remove the cell ids from the content JSON (for comparing restore identities).
      *
      * @param string|null $contentjson
      * @return string|null
@@ -427,12 +427,12 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Lisa vanemale (id-deta) sisu-JSON-ile lahtrite id-d sisu põhjal.
+     * Add cell ids based on the content to older content JSON (without ids).
      *
-     * Puuduvad, vigase kujuga ja samas tulbas korduvad id-d asendatakse sisupõhise id-ga
-     * (korduva id esimene esinemine säilib). Kasutatakse uuendusskriptis, taastamisel ja taastamise identiteedi võrdluses,
-     * et kõik kolm annaksid sama tulemuse. Kui midagi ei muutu, tagastatakse
-     * algne string muutmata kujul.
+     * Missing, malformed and duplicate ids within a column are replaced with a content-based id
+     * (the first occurrence of a duplicate id is kept). Used in the upgrade script, on restore
+     * and when comparing restore identities, so that all three give the same result. If nothing
+     * changes, the original string is returned unchanged.
      *
      * @param string|null $contentjson
      * @return string|null
@@ -442,8 +442,8 @@ class qtype_columnconnector extends question_type {
         if (!is_array($content) || !isset($content['columns']) || !is_array($content['columns'])) {
             return $contentjson;
         }
-        // Teisendus on vajalik, kui mõnel lahtril puudub id, see pole korrektse kujuga
-        // või kordub samas tulbas (nt vigases varukoopias).
+        // Conversion is needed if a cell has no id, the id is malformed
+        // or it is duplicated within the column (e.g. in a corrupted backup).
         $missing = false;
         foreach ($content['columns'] as $column) {
             $seen = [];
@@ -465,10 +465,10 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Luba ainult absoluutsed http(s) pildiaadressid.
+     * Allow only absolute http(s) image addresses.
      *
      * @param string $url
-     * @return string puhastatud URL või tühi string
+     * @return string cleaned URL or an empty string
      */
     public static function clean_image_url($url) {
         $url = trim($url);
@@ -479,7 +479,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Täida küsimuse eksemplar andmebaasist laetud andmetega.
+     * Initialise the question instance with the data loaded from the database.
      *
      * @param question_definition $question
      * @param object $questiondata
@@ -505,11 +505,11 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Juhusliku pakkumise eeldatav skoor.
+     * Expected score of a random guess.
      *
-     * Hinnangut ei saa põhjendatult arvutada: tulemus sõltub sellest, mitu ühendust
-     * õppija teeb (0 kuni kõik naaberlahtrite paarid), ja ühenduste arvule pole
-     * loomulikku juhuslikku jaotust. Moodle'i API lubab sellisel juhul tagastada null.
+     * An estimate cannot be calculated reasonably: the result depends on how many connections
+     * the learner makes (from 0 up to all pairs of neighbouring cells), and there is no
+     * natural random distribution of the number of connections. The Moodle API allows null in that case.
      *
      * @param object $questiondata
      * @return null
@@ -519,13 +519,13 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Võimalikud vastused statistika jaoks.
+     * Possible responses for the statistics.
      *
-     * Iga naabertulpade lahtripaar on eraldi osa kahe vastuseklassiga:
-     * "connected" (ühendus tehti) ja "notconnected" (ühendust ei tehtud).
+     * Every pair of cells in neighbouring columns is a separate part with two response classes:
+     * "connected" (the connection was made) and "notconnected" (the connection was not made).
      *
      * @param object $questiondata
-     * @return array osa id => [klassi id => question_possible_response]
+     * @return array part id => [class id => question_possible_response]
      */
     public function get_possible_responses($questiondata) {
         /** @var qtype_columnconnector_question $question */
@@ -542,7 +542,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Kustuta küsimus ja selle valikud.
+     * Delete the question and its options.
      *
      * @param int $questionid
      * @param int $contextid
@@ -554,7 +554,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Ekspordi küsimus Moodle XML-vormingusse.
+     * Export the question to Moodle XML format.
      *
      * @param object $question
      * @param qformat_xml $format
@@ -574,7 +574,7 @@ class qtype_columnconnector extends question_type {
         $output .= "    <missingpoints>" . (float)$options->missingpoints . "</missingpoints>\n";
         $output .= "    <content>" . $format->writetext($options->content) . "</content>\n";
 
-        // Lahtrite pildid (base64), nagu tuuma qtype_ddimageortext puhul.
+        // Cell images (base64), as in the core qtype_ddimageortext.
         $fs = get_file_storage();
         $files = $fs->get_area_files(
             $question->contextid,
@@ -591,10 +591,10 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Impordi küsimus Moodle XML-vormingust.
+     * Import the question from Moodle XML format.
      *
-     * Vanemate versioonide eksporditud väli <instructions> tõstetakse küsimuse
-     * tekstiks, kui küsimuse tekst on tühi.
+     * The <instructions> field exported by older versions is moved into the question
+     * text if the question text is empty.
      *
      * @param mixed $data
      * @param object $question
@@ -610,7 +610,7 @@ class qtype_columnconnector extends question_type {
         $qo = $format->import_headers($data);
         $qo->qtype = 'columnconnector';
 
-        // Toores väärtus: lubamatu tulpade arv lükatakse salvestamisel tagasi (validate_question_data()).
+        // Raw value: an invalid number of columns is rejected on save (validate_question_data()).
         $qo->numcolumns = $format->getpath($data, ['#', 'numcolumns', 0, '#'], 2);
         $qo->layoutmode = $format->getpath($data, ['#', 'layoutmode', 0, '#'], 'columns');
         $qo->linestyle = $format->getpath($data, ['#', 'linestyle', 0, '#'], 'curved');
@@ -621,14 +621,14 @@ class qtype_columnconnector extends question_type {
         $qo->missingpoints = $format->getpath($data, ['#', 'missingpoints', 0, '#'], 0);
         $qo->content = $format->getpath($data, ['#', 'content', 0, '#', 'text', 0, '#'], '');
 
-        // Varasemate versioonide juhis -> küsimuse tekst, kui see on tühi.
+        // Instructions of earlier versions -> question text, if it is empty.
         $instructions = $format->getpath($data, ['#', 'instructions', 0, '#', 'text', 0, '#'], '');
         if (!html_is_blank($instructions) && html_is_blank($qo->questiontext)) {
             $qo->questiontext = $instructions;
             $qo->questiontextformat = (int)$format->getpath($data, ['#', 'instructionsformat', 0, '#'], FORMAT_HTML);
         }
 
-        // Lahtrite pildid mustandialasse; save_question_options() salvestab need küsimuse alla.
+        // Cell images to the draft area; save_question_options() saves them under the question.
         $filexml = $format->getpath($data, ['#', 'cellimages', 0, '#', 'file'], []);
         $draftitemid = $format->import_files_as_draft($filexml);
         if ($draftitemid) {
@@ -639,7 +639,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Teisalda küsimuse failid uude konteksti.
+     * Move the question files to a new context.
      *
      * @param int $questionid
      * @param int $oldcontextid
@@ -659,7 +659,7 @@ class qtype_columnconnector extends question_type {
     }
 
     /**
-     * Kustuta küsimuse failid.
+     * Delete the question files.
      *
      * @param int $questionid
      * @param int $contextid

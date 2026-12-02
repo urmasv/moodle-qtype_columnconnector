@@ -26,7 +26,7 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 require_once($CFG->dirroot . '/mod/quiz/locallib.php');
 
 /**
- * columnconnector varunduse ja taastamise testid.
+ * Backup and restore tests for columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -36,7 +36,7 @@ require_once($CFG->dirroot . '/mod/quiz/locallib.php');
 #[\PHPUnit\Framework\Attributes\CoversClass(\restore_qtype_columnconnector_plugin::class)]
 final class backup_test extends \advanced_testcase {
     /**
-     * Kursuse varundamine ja taastamine uude kursusesse säilitab sisu ja lahtripildid.
+     * Backing up a course and restoring it into a new course keeps the content and the cell images.
      */
     public function test_backup_restore_with_cell_image(): void {
         global $DB, $USER;
@@ -49,7 +49,7 @@ final class backup_test extends \advanced_testcase {
         $quiz = $generator->create_module('quiz', ['course' => $course->id]);
         $cat = $questiongenerator->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
 
-        // Lahtripilt mustandialasse.
+        // Cell image into the draft area.
         $draftid = file_get_unused_draft_itemid();
         get_file_storage()->create_file_from_string([
             'contextid' => \context_user::instance($USER->id)->id,
@@ -57,12 +57,12 @@ final class backup_test extends \advanced_testcase {
             'filearea' => 'draft',
             'itemid' => $draftid,
             'filepath' => '/',
-            'filename' => 'pilt.png',
+            'filename' => 'image.png',
         ], 'pildisisu');
 
         $formdata = \test_question_maker::get_question_form_data('columnconnector', 'twocolumn');
         $content = json_decode($formdata->contentjson, true);
-        $content['columns'][0]['cells'][0]['image'] = 'pilt.png';
+        $content['columns'][0]['cells'][0]['image'] = 'image.png';
         $question = $questiongenerator->create_question('columnconnector', 'twocolumn', [
             'category' => $cat->id,
             'contentjson' => json_encode($content),
@@ -72,7 +72,7 @@ final class backup_test extends \advanced_testcase {
 
         $count = $DB->count_records('question', ['qtype' => 'columnconnector']);
 
-        // Varunda ja taasta uude kursusesse.
+        // Back up and restore into a new course.
         $bc = new \backup_controller(
             \backup::TYPE_1COURSE,
             $course->id,
@@ -85,7 +85,7 @@ final class backup_test extends \advanced_testcase {
         $bc->execute_plan();
         $bc->destroy();
 
-        $newcourseid = \restore_dbops::create_new_course('Taastatud', 'TAAST', $course->category);
+        $newcourseid = \restore_dbops::create_new_course('Restored', 'RESTORED', $course->category);
         $rc = new \restore_controller(
             $backupid,
             $newcourseid,
@@ -116,13 +116,13 @@ final class backup_test extends \advanced_testcase {
             false
         );
         $this->assertCount(1, $files);
-        $this->assertEquals('pilt.png', reset($files)->get_filename());
+        $this->assertEquals('image.png', reset($files)->get_filename());
     }
 
     /**
-     * Loo kaks kursust: küsimus on teise kursuse küsimustepangas, test esimeses kursuses.
+     * Create two courses: the question is in the question bank of the second course, the quiz in the first course.
      *
-     * @return array [kursus1, kursus2, küsimus]
+     * @return array [course1, course2, question]
      */
     protected function create_shared_question_setup(): array {
         global $DB;
@@ -144,7 +144,7 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
-     * Varunda kursus (importrežiimis) ja tagasta varunduse id.
+     * Back up a course (in import mode) and return the backup id.
      *
      * @param int $courseid
      * @return string
@@ -166,7 +166,7 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
-     * Taasta varundus olemasolevasse kursusesse (lisades).
+     * Restore a backup into an existing course (adding).
      *
      * @param string $backupid
      * @param int $courseid
@@ -187,7 +187,7 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
-     * Jagatud küsimusega kursuse korduv taastamine ei tekita küsimustepanka duplikaate.
+     * Restoring a course with a shared question repeatedly does not create duplicates in the question bank.
      */
     public function test_repeated_restore_does_not_duplicate_shared_question(): void {
         global $DB;
@@ -211,9 +211,9 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
-     * Vanema (1.1) vormingu varundus vastab uuendatud küsimusele ega tekita duplikaati.
+     * A backup in the older (1.1) format matches the upgraded question and does not create a duplicate.
      *
-     * Vanas vormingus puuduvad lahtrite id-d ning juhis on eraldi väljas.
+     * In the old format the cell ids are missing and the instructions are in a separate field.
      */
     public function test_restore_legacy_backup_matches_upgraded_question(): void {
         global $CFG, $DB;
@@ -221,8 +221,9 @@ final class backup_test extends \advanced_testcase {
         $this->setAdminUser();
 
         [$course1, $course2, $question] = $this->create_shared_question_setup();
-        // Uuendusskripti läbinud küsimus: juhis on küsimuse tekstis, lahtrite id-d on tuletatud sisust.
-        $DB->set_field('question', 'questiontext', '<p>Ühenda paarid.</p>', ['id' => $question->id]);
+        // A question that went through the upgrade script: the instructions are in the question text,
+        // the cell ids are derived from the content.
+        $DB->set_field('question', 'questiontext', '<p>Connect the pairs.</p>', ['id' => $question->id]);
         $content = json_decode($DB->get_field('qtype_columnconnector', 'content', ['questionid' => $question->id]), true);
         foreach ($content['columns'] as $c => $column) {
             foreach (array_keys($column['cells']) as $r) {
@@ -240,7 +241,7 @@ final class backup_test extends \advanced_testcase {
 
         $backupid = $this->backup_course($course1->id);
 
-        // Muuda varundus vanaks vorminguks.
+        // Turn the backup into the old format.
         $file = $CFG->backuptempdir . '/' . $backupid . '/questions.xml';
         $doc = new \DOMDocument();
         $doc->load($file);
@@ -259,7 +260,7 @@ final class backup_test extends \advanced_testcase {
             $contentnode->nodeValue = '';
             $contentnode->appendChild($doc->createTextNode(json_encode($content)));
             $instructions = $doc->createElement('instructions');
-            $instructions->appendChild($doc->createTextNode('<p>Ühenda paarid.</p>'));
+            $instructions->appendChild($doc->createTextNode('<p>Connect the pairs.</p>'));
             $options->appendChild($instructions);
             $options->appendChild($doc->createElement('instructionsformat', '1'));
             $legacydone++;
@@ -273,12 +274,12 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
-     * Vanema vormingu andmed teisendatakse samale kujule, mis uuendatud küsimusel.
+     * Data in the older format is converted into the same form as an upgraded question.
      */
     public function test_convert_backup_to_questiondata_legacy(): void {
         $this->resetAfterTest();
         if (!method_exists(\restore_qtype_plugin::class, 'convert_backup_to_questiondata')) {
-            $this->markTestSkipped('Moodle\'i versioonis puudub convert_backup_to_questiondata().');
+            $this->markTestSkipped('This Moodle version has no convert_backup_to_questiondata().');
         }
         $legacycontent = json_encode([
             'columns' => [['title' => '', 'cells' => [['text' => 'a']]], ['title' => '', 'cells' => [['text' => '1']]]],
@@ -293,21 +294,21 @@ final class backup_test extends \advanced_testcase {
                     'id' => 5,
                     'numcolumns' => 2,
                     'content' => $legacycontent,
-                    'instructions' => '<p>Juhis</p>',
+                    'instructions' => '<p>Instructions</p>',
                     'instructionsformat' => FORMAT_HTML,
                 ]],
             ],
         ]);
-        $this->assertEquals('<p>Juhis</p>', $data->questiontext);
+        $this->assertEquals('<p>Instructions</p>', $data->questiontext);
         $this->assertFalse(property_exists($data->options, 'instructions'));
         $this->assertSame(\qtype_columnconnector::add_missing_cell_ids($legacycontent), $data->options->content);
     }
 
     /**
-     * Sama templiga, kuid erineva sisuga küsimusi ei seota taastamisel omavahel.
+     * Questions with the same stamp but different content are not linked to each other on restore.
      *
-     * Vaste Moodle'i testile repeated_restore_test::test_restore_course_with_same_stamp_questions,
-     * mis selle küsimusetüübi puhul vahele jääb, sest küsimusetüüp ei kasuta vastuste tabelit.
+     * Counterpart of the Moodle test repeated_restore_test::test_restore_course_with_same_stamp_questions,
+     * which is skipped for this question type because the question type does not use the answers table.
      */
     public function test_restore_same_stamp_different_content(): void {
         global $DB;
@@ -324,10 +325,10 @@ final class backup_test extends \advanced_testcase {
         $quiz2 = $generator->create_module('quiz', ['course' => $course1->id]);
         quiz_add_quiz_question($question2->id, $DB->get_record('quiz', ['id' => $quiz2->id]));
 
-        // Teisel küsimusel sama tempel, kuid muudetud lahtri tekst.
+        // The second question has the same stamp, but a changed cell text.
         $DB->set_field('question', 'stamp', $question1->stamp, ['id' => $question2->id]);
         $content = json_decode($DB->get_field('qtype_columnconnector', 'content', ['questionid' => $question2->id]), true);
-        $content['columns'][0]['cells'][0]['text'] = '<p>Muudetud</p>';
+        $content['columns'][0]['cells'][0]['text'] = '<p>Changed</p>';
         $DB->set_field('qtype_columnconnector', 'content', json_encode($content), ['questionid' => $question2->id]);
         \question_bank::notify_question_edited($question2->id);
         $count = $DB->count_records('question', ['qtype' => 'columnconnector']);
@@ -350,9 +351,9 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
-     * Identsed küsimused (erinevad ainult lahtrite id-d) on taastamisel sama identiteediga.
+     * Identical questions (differing only in the cell ids) have the same identity on restore.
      *
-     * Vaste Moodle'i testile repeated_restore_test::test_restore_quiz_with_duplicate_questions.
+     * Counterpart of the Moodle test repeated_restore_test::test_restore_quiz_with_duplicate_questions.
      */
     public function test_identity_hash_ignores_cell_ids(): void {
         global $CFG;
@@ -360,7 +361,7 @@ final class backup_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         if (!method_exists(\restore_questions_parser_processor::class, 'generate_question_identity_hash')) {
-            $this->markTestSkipped('Moodle\'i versioonis puudub taastamise identiteedi räsi.');
+            $this->markTestSkipped('This Moodle version has no restore identity hash.');
         }
         [$course1, $course2, $question1] = $this->create_shared_question_setup();
         $question2 = $this->getDataGenerator()->get_plugin_generator('core_question')->create_question(
@@ -374,7 +375,7 @@ final class backup_test extends \advanced_testcase {
             $question->export_process = true;
             get_question_options($question);
             unset($question->export_process, $question->categoryobject, $question->questioncategoryid);
-            // Ainult sisulised väljad: tempel ja ajad erinevad niikuinii.
+            // Only the content fields: the stamp and the times differ anyway.
             $question->stamp = '';
             $question->timecreated = $question->timemodified = 0;
             return \restore_questions_parser_processor::generate_question_identity_hash($question);
@@ -386,7 +387,7 @@ final class backup_test extends \advanced_testcase {
     }
 
     /**
-     * Vigase varukoopia taastamisel parandatakse samas tulbas korduvad lahtrite id-d.
+     * When restoring a corrupted backup, cell ids duplicated within a column are fixed.
      */
     public function test_restore_fixes_duplicate_cell_ids(): void {
         global $CFG, $DB, $USER;
@@ -404,7 +405,7 @@ final class backup_test extends \advanced_testcase {
 
         $backupid = $this->backup_course($course->id);
 
-        // Tee varukoopiast vigane: teise tulba lahtritel on sama (korrektse kujuga) id.
+        // Make the backup corrupted: the cells of the second column have the same (well-formed) id.
         $file = $CFG->backuptempdir . '/' . $backupid . '/questions.xml';
         $doc = new \DOMDocument();
         $doc->load($file);
@@ -419,7 +420,7 @@ final class backup_test extends \advanced_testcase {
         $node->appendChild($doc->createTextNode(json_encode($content)));
         $doc->save($file);
 
-        $newcourseid = \restore_dbops::create_new_course('Taastatud', 'TAAST2', $course->category);
+        $newcourseid = \restore_dbops::create_new_course('Restored', 'RESTORED2', $course->category);
         $rc = new \restore_controller(
             $backupid,
             $newcourseid,

@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Testküsimuste abiklass qtype_columnconnector jaoks.
+ * Test question helper for qtype_columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -23,11 +23,11 @@
  */
 
 /**
- * Loob columnconnector testküsimusi.
+ * Creates columnconnector test questions.
  */
 class qtype_columnconnector_test_helper extends question_test_helper {
     /**
-     * Saadaolevate testküsimuste nimed.
+     * Names of the available test questions.
      *
      * @return array
      */
@@ -36,7 +36,7 @@ class qtype_columnconnector_test_helper extends question_test_helper {
     }
 
     /**
-     * Kahe tulba testküsimuse sisu-mudel.
+     * Content model of the two-column test question.
      *
      * @return array
      */
@@ -44,9 +44,9 @@ class qtype_columnconnector_test_helper extends question_test_helper {
         return [
             'columns' => [
                 ['title' => 'A', 'cells' => [
-                    ['text' => '<p>Üks</p>', 'imageurl' => '', 'imageposition' => 'above',
+                    ['text' => '<p>One</p>', 'imageurl' => '', 'imageposition' => 'above',
                         'imageleftsize' => 'small', 'alt' => ''],
-                    ['text' => '<p>Kaks</p>', 'imageurl' => '', 'imageposition' => 'above',
+                    ['text' => '<p>Two</p>', 'imageurl' => '', 'imageposition' => 'above',
                         'imageleftsize' => 'small', 'alt' => ''],
                 ]],
                 ['title' => 'B', 'cells' => [
@@ -64,7 +64,7 @@ class qtype_columnconnector_test_helper extends question_test_helper {
     }
 
     /**
-     * Loo kahe tulba küsimuse definitsioon.
+     * Create the definition of the two-column question.
      *
      * @return qtype_columnconnector_question
      */
@@ -72,9 +72,9 @@ class qtype_columnconnector_test_helper extends question_test_helper {
         question_bank::load_question_definition_classes('columnconnector');
         $q = new qtype_columnconnector_question();
         test_question_maker::initialise_a_question($q);
-        $q->name = 'Tulpade ühendaja (2 tulpa)';
-        $q->questiontext = 'Ühenda lahtrid.';
-        $q->generalfeedback = 'Üldtagasiside.';
+        $q->name = 'Column connector (2 columns)';
+        $q->questiontext = 'Connect the cells.';
+        $q->generalfeedback = 'General feedback.';
         $q->qtype = question_bank::get_qtype('columnconnector');
 
         $q->numcolumns = 2;
@@ -94,16 +94,16 @@ class qtype_columnconnector_test_helper extends question_test_helper {
     }
 
     /**
-     * Kahe tulba küsimuse vormiandmed (andmegeneraatorile).
+     * Form data of the two-column question (for the data generator).
      *
      * @return stdClass
      */
     public function get_columnconnector_question_form_data_twocolumn(): stdClass {
         $form = new stdClass();
-        $form->name = 'Tulpade ühendaja (2 tulpa)';
-        $form->questiontext = ['text' => 'Ühenda lahtrid.', 'format' => FORMAT_HTML];
+        $form->name = 'Column connector (2 columns)';
+        $form->questiontext = ['text' => 'Connect the cells.', 'format' => FORMAT_HTML];
         $form->defaultmark = 1;
-        $form->generalfeedback = ['text' => 'Üldtagasiside.', 'format' => FORMAT_HTML];
+        $form->generalfeedback = ['text' => 'General feedback.', 'format' => FORMAT_HTML];
 
         $form->numcolumns = 2;
         $form->layoutmode = 'columns';

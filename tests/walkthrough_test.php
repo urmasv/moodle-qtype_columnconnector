@@ -26,7 +26,7 @@ global $CFG;
 require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 
 /**
- * columnconnector küsimuse läbimängutestid eri käitumisrežiimides.
+ * Walkthrough tests of the columnconnector question in different behaviours.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -36,9 +36,9 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 #[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_question::class)]
 final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     /**
-     * Vastus JSON-kujul.
+     * Response in JSON form.
      *
-     * @param array ...$connections [lähtetulp, lähterida, sihttulp, sihtrida]
+     * @param array ...$connections [source column, source row, target column, target row]
      * @return array
      */
     protected function answer(array ...$connections): array {
@@ -50,7 +50,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Loe renderdatud väljundist mängija seaded (data-config).
+     * Read the player settings (data-config) from the rendered output.
      *
      * @return array
      */
@@ -61,7 +61,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Edasilükatud tagasiside: vastusevõtit ei saadeta enne, kui õiget vastust tohib näidata.
+     * Deferred feedback: the answer key is not sent before the right answer may be shown.
      */
     public function test_deferred_feedback_does_not_leak_answer_key(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -85,7 +85,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->check_current_state(question_state::$gradedwrong);
         $this->check_current_mark(0);
 
-        // Kui ülevaates on ainult "Kas õige", on õppija joonte olek olemas, puuduvaid ühendusi mitte.
+        // If the review shows only "Whether correct", the state of the learner's lines is present, the missing connections are not.
         $this->displayoptions->correctness = question_display_options::VISIBLE;
         $this->displayoptions->rightanswer = question_display_options::HIDDEN;
         $this->render();
@@ -95,7 +95,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->assertSame([], $config['missing']);
         $this->assertStringContainsString('cc-readonly', $this->currentoutput);
 
-        // Kui ülevaates on ka õige vastus, saadetakse puuduv ühendus (küsimuses showmissing = 1).
+        // If the review also shows the right answer, the missing connection is sent (showmissing = 1 in the question).
         $this->displayoptions->rightanswer = question_display_options::VISIBLE;
         $this->render();
         $config = $this->get_player_config();
@@ -106,7 +106,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Kui küsimuses on puuduvate ühenduste näitamine välja lülitatud, ei saadeta neid ka õige vastuse korral.
+     * If showing the missing connections is disabled in the question, they are not sent even with the right answer.
      */
     public function test_showmissing_off_hides_missing(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -125,7 +125,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Adaptiivne režiim: pärast kontrollimist saab vastust edasi muuta.
+     * Adaptive mode: after checking, the response can still be changed.
      */
     public function test_adaptive_remains_editable_after_check(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -146,12 +146,12 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->check_current_state(question_state::$complete);
         $this->finish();
         $this->check_current_state(question_state::$gradedright);
-        // Trahv lahutatakse ühe vale katse eest.
+        // The penalty is deducted for one incorrect try.
         $this->check_current_mark(1 - $q->penalty);
     }
 
     /**
-     * Interaktiivne režiim ilma vihjeteta: üks katse.
+     * Interactive mode without hints: one try.
      */
     public function test_interactive_single_try(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -162,7 +162,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Ligipääsetavus: lahtritel on nimed ja kasutusjuhis on seotud konteineriga.
+     * Accessibility: the cells have names and the usage instructions are linked to the container.
      */
     public function test_accessibility_markup(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
@@ -179,15 +179,15 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Lahtri sisu (sh hüperlink) ei ole valikunupu sees.
+     * The cell content (incl. a hyperlink) is not inside the selection button.
      */
     public function test_cell_link_outside_select_button(): void {
         $q = test_question_maker::make_question('columnconnector', 'twocolumn');
-        $q->columns[0]['cells'][0]['text'] = '<p>Vaata <a href="https://example.com/">linki</a></p>';
+        $q->columns[0]['cells'][0]['text'] = '<p>See <a href="https://example.com/">the link</a></p>';
         $this->start_attempt_at_question($q, 'deferredfeedback', 1);
         $this->render();
         $this->assertStringContainsString('href="https://example.com/"', $this->currentoutput);
-        // Nupud ei sisalda linki ega muud sisu: valikunupud on tühjad.
+        // The buttons contain no link or other content: the selection buttons are empty.
         $this->assertDoesNotMatchRegularExpression('~<button[^>]*>(?:(?!</button>).)*<a\s~s', $this->currentoutput);
         $this->assertMatchesRegularExpression(
             '~<button type="button" class="cc-cell-select"[^>]*></button>~',
@@ -196,7 +196,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Lisa testküsimuse lahtritele id-d.
+     * Add ids to the cells of the test question.
      *
      * @param \qtype_columnconnector_question $q
      * @return \qtype_columnconnector_question
@@ -212,17 +212,17 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
     }
 
     /**
-     * Ümberhindamine uue versiooniga: parandatud vastusevõti rakendub, ümberjärjestamine on keelatud.
+     * Regrading with a new version: the corrected answer key applies, reordering is not allowed.
      */
     public function test_regrade_with_other_version(): void {
         $q = $this->with_ids(test_question_maker::make_question('columnconnector', 'twocolumn'));
         $this->start_attempt_at_question($q, 'deferredfeedback', 1);
-        // Katses on ühendused Üks–2 ja Kaks–1 (esialgse võtme järgi vale).
+        // The attempt has the connections One–2 and Two–1 (incorrect according to the original key).
         $this->process_submission($this->answer([0, 0, 1, 1], [0, 1, 1, 0]));
         $this->finish();
         $this->check_current_mark(0);
 
-        // Uues versioonis on võti parandatud; lahtrid ja nende järjekord on samad.
+        // In the new version the key is corrected; the cells and their order are the same.
         $fixed = $this->with_ids(test_question_maker::make_question('columnconnector', 'twocolumn'));
         $fixed->answerkey = [
             ['from' => ['col' => 0, 'row' => 0], 'to' => ['col' => 1, 'row' => 1]],
@@ -232,7 +232,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $this->quba->regrade_question($this->slot, true, null, $fixed);
         $this->check_current_mark(1);
 
-        // Uues versioonis on teise tulba lahtrite järjekord muudetud: ümberhindamine on keelatud.
+        // In the new version the order of the cells in the second column is changed: regrading is not allowed.
         $reordered = $this->with_ids(test_question_maker::make_question('columnconnector', 'twocolumn'));
         $reordered->columns[1]['cells'] = array_reverse($reordered->columns[1]['cells']);
         $this->assertEquals(

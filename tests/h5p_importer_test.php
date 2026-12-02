@@ -19,7 +19,7 @@ namespace qtype_columnconnector;
 use qtype_columnconnector_h5p_importer;
 
 /**
- * H5P.ColumnConnector impordi testid.
+ * Tests of the H5P.ColumnConnector import.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -27,11 +27,11 @@ use qtype_columnconnector_h5p_importer;
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_h5p_importer::class)]
 final class h5p_importer_test extends \advanced_testcase {
-    /** @var string 1×1 PNG-pilt. */
+    /** @var string 1×1 PNG image. */
     public const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     /**
-     * H5P 2.0 vormingu teisendus.
+     * Conversion of the H5P 2.0 format.
      */
     public function test_convert_v2(): void {
         [$numcolumns, $model, $imagerefs] = qtype_columnconnector_h5p_importer::convert([
@@ -53,7 +53,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * H5P 1.3 vormingu teisendus.
+     * Conversion of the H5P 1.3 format.
      */
     public function test_convert_v13(): void {
         [$numcolumns, $model] = qtype_columnconnector_h5p_importer::convert([
@@ -69,7 +69,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Paketiväliseid faile ei lubata.
+     * Files outside the package are not allowed.
      */
     public function test_resolve_package_file_rejects_traversal(): void {
         $dir = make_request_directory();
@@ -89,7 +89,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Täielik import: paketisisene pilt imporditakse, paketiväline fail mitte.
+     * Full import: an image inside the package is imported, a file outside the package is not.
      */
     public function test_import_stored_file(): void {
         global $USER;
@@ -97,7 +97,7 @@ final class h5p_importer_test extends \advanced_testcase {
         $this->setAdminUser();
 
         $content = [
-            'instructions' => '<p>Juhis</p>',
+            'instructions' => '<p>Instructions</p>',
             'columns' => [
                 ['title' => 'A', 'cells' => [
                     ['text' => 'a1', 'image' => ['file' => ['path' => 'images/ok.png']]],
@@ -135,7 +135,7 @@ final class h5p_importer_test extends \advanced_testcase {
         );
 
         $this->assertEquals(2, $numcolumns);
-        $this->assertEquals('<p>Juhis</p>', $instructions);
+        $this->assertEquals('<p>Instructions</p>', $instructions);
         $model = json_decode($contentjson, true);
         $this->assertEquals('ok.png', $model['columns'][0]['cells'][0]['image']);
         $this->assertSame('', $model['columns'][0]['cells'][1]['image']);
@@ -146,7 +146,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Vale sisutüübiga pakett lükatakse tagasi.
+     * A package with a wrong content type is rejected.
      */
     public function test_import_wrong_type(): void {
         global $USER;
@@ -174,10 +174,10 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Loo .h5p pakett kasutaja mustandialasse.
+     * Create a .h5p package in the user's draft area.
      *
-     * @param array $content content.json sisu
-     * @param array $files lisafailid: tee arhiivis => sisu
+     * @param array $content content of content.json
+     * @param array $files additional files: path in the archive => content
      * @return \stored_file
      */
     protected function create_package(array $content, array $files = []): \stored_file {
@@ -202,7 +202,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Kahe lahtriga sisu, mille esimesele lahtrile on viidatud pilt.
+     * Content with two cells whose first cell references an image.
      *
      * @param string $imagepath
      * @return array
@@ -217,7 +217,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Käivita import ja tagasta veakood (või null, kui viga ei tekkinud).
+     * Run the import and return the error code (or null if no error occurred).
      *
      * @param \stored_file $file
      * @return string|null
@@ -236,14 +236,14 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Mahupiirang tuleb saidi sättest moodlecourse | maxbytes.
+     * The size limit comes from the site setting moodlecourse | maxbytes.
      */
     public function test_get_max_bytes_uses_course_default_maxbytes(): void {
         global $CFG;
         $this->resetAfterTest();
         set_config('maxbytes', 1024, 'moodlecourse');
         $this->assertEquals(1024, qtype_columnconnector_h5p_importer::get_max_bytes());
-        // Väärtus 0 tähendab saidi üleslaadimispiirangut.
+        // The value 0 means the site upload limit.
         set_config('maxbytes', 0, 'moodlecourse');
         $this->assertEquals(
             get_max_upload_file_size($CFG->maxbytes),
@@ -252,7 +252,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Üleslaaditud fail ei tohi ületada mahupiirangut.
+     * The uploaded file must not exceed the size limit.
      */
     public function test_import_file_too_large(): void {
         $this->resetAfterTest();
@@ -265,7 +265,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Lahtipakitav kogumaht ei tohi ületada mahupiirangut (hästi pakkuv suur pilt).
+     * The total extracted size must not exceed the size limit (a large image that compresses well).
      */
     public function test_import_unpacked_too_large(): void {
         $this->resetAfterTest();
@@ -277,13 +277,13 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * content-kaustas tohib olla kuni lahtrite arv + 1 faili.
+     * The content folder may contain at most the number of cells + 1 files.
      */
     public function test_import_too_many_files(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
         $png = base64_decode(self::PNG);
-        // Kaks lahtrit: lubatud 3 sisufaili.
+        // Two cells: 3 content files allowed.
         $ok = $this->create_package($this->two_cell_content(), [
             'content/images/a.png' => $png,
             'content/images/b.png' => $png,
@@ -300,7 +300,7 @@ final class h5p_importer_test extends \advanced_testcase {
     }
 
     /**
-     * Teekide failid (väljaspool content-kausta) ei lähe arvesse ega pakita lahti.
+     * Files of the libraries (outside the content folder) are not counted and not extracted.
      */
     public function test_import_ignores_library_files(): void {
         $this->resetAfterTest();

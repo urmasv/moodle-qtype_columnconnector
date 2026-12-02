@@ -14,10 +14,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector visuaalne autoritoimetaja.
- * Õpetaja lisab tulpi, lahtreid ja valib igal 2.–4. tulba lahtril
- * märkeruutudega õiged ühendused eelmise tulba lahtritega — nagu H5P-s.
- * Kokku pandud mudel kirjutatakse peidetud väljale.
+ * Visual authoring editor for columnconnector.
+ * The teacher adds columns and cells and, on each cell from the second column on, chooses
+ * the correct connections to the cells of the previous column with checkboxes — as in H5P.
+ * The assembled model is written to a hidden field.
  *
  * @module     qtype_columnconnector/editor
  * @copyright  2026 Urmas Vessin
@@ -26,13 +26,13 @@
 
 define([], function() {
 
-    /** @var {Object} lubatud HTML-elemendid lahtri tekstis. */
+    /** @var {Object} allowed HTML elements in the cell text. */
     var ALLOWED_TAGS = {
         P: true, BR: true, DIV: true, SPAN: true, STRONG: true, B: true, EM: true, I: true,
         U: true, UL: true, OL: true, LI: true, A: true, SUB: true, SUP: true, IMG: true
     };
 
-    /** @var {Object} elemendid, mis eemaldatakse koos sisuga. */
+    /** @var {Object} elements that are removed together with their content. */
     var DROP_TAGS = {
         SCRIPT: true, STYLE: true, IFRAME: true, OBJECT: true, EMBED: true, TEMPLATE: true,
         NOSCRIPT: true, SVG: true, MATH: true, LINK: true, META: true, BASE: true, FORM: true,
@@ -40,7 +40,7 @@ define([], function() {
     };
 
     /**
-     * Parsi HTML inertsesse dokumenti (skriptid ei käivitu, pilte ei laadita).
+     * Parse HTML into an inert document (scripts do not run, images are not loaded).
      *
      * @param {String} html
      * @return {Document}
@@ -50,10 +50,10 @@ define([], function() {
     }
 
     /**
-     * Kas URL on lubatud (http, https, mailto või suhteline ilma skeemita).
+     * Whether the URL is allowed (http, https, mailto or relative without a scheme).
      *
      * @param {String} url
-     * @param {Boolean} imageonly kas lubada ainult http(s)
+     * @param {Boolean} imageonly whether to allow only http(s)
      * @return {Boolean}
      */
     function safeUrl(url, imageonly) {
@@ -67,7 +67,7 @@ define([], function() {
         if (/^mailto:/i.test(value)) {
             return true;
         }
-        // Skeemita suhteline aadress (nt "/mod/page/view.php?id=1" või "#ankur").
+        // Relative address without a scheme (e.g. "/mod/page/view.php?id=1" or "#anchor").
         var compact = value.split('').filter(function(ch) {
             return ch.charCodeAt(0) > 32;
         }).join('');
@@ -75,7 +75,7 @@ define([], function() {
     }
 
     /**
-     * Puhasta üks sõlm ja selle alamsõlmed lubatud elementide ja atribuutideni.
+     * Clean one node and its child nodes down to the allowed elements and attributes.
      *
      * @param {Node} node
      */
@@ -95,7 +95,7 @@ define([], function() {
             }
             sanitizeNode(child);
             if (!ALLOWED_TAGS[tag]) {
-                // Tundmatu element: säilita sisu, eemalda element ise.
+                // Unknown element: keep the content, remove the element itself.
                 while (child.firstChild) {
                     node.insertBefore(child.firstChild, child);
                 }
@@ -130,10 +130,10 @@ define([], function() {
     }
 
     /**
-     * Puhasta lahtri HTML enne toimetajasse panemist.
+     * Clean the cell HTML before putting it into the editor.
      *
      * @param {String} html
-     * @return {Document} inertne dokument, mille body sisaldab puhastatud sisu
+     * @return {Document} inert document whose body contains the cleaned content
      */
     function sanitizeHtml(html) {
         var doc = parseInert(html);
@@ -142,7 +142,7 @@ define([], function() {
     }
 
     /**
-     * Eemalda HTML-sildid tekstist.
+     * Remove HTML tags from text.
      *
      * @param {String} html
      * @return {String}
@@ -153,7 +153,7 @@ define([], function() {
     }
 
     /**
-     * Lihtne elemendi looja.
+     * Simple element creator.
      *
      * @param {String} tag
      * @param {Object} attrs
@@ -185,7 +185,7 @@ define([], function() {
     }
 
     /**
-     * Toimetaja konstruktor.
+     * Editor constructor.
      *
      * @param {Object} config
      */
@@ -210,7 +210,7 @@ define([], function() {
         this.columns = this.loadModel();
         this.ensureColumnCount(this.getNumColumns());
 
-        // Üleslaaditud lahtripiltide olek.
+        // State of the uploaded cell images.
         this.imageFiles = [];
         this.imageSelects = [];
 
@@ -223,7 +223,7 @@ define([], function() {
             });
         }
 
-        // Paigutuse (tulbad/read) muutmisel uuenda õpetaja vaate sõnastust.
+        // When the layout (columns/rows) changes, update the wording of the teacher view.
         if (this.layoutSelect) {
             this.layoutSelect.addEventListener('change', function() {
                 self.updateCountLabel();
@@ -238,15 +238,15 @@ define([], function() {
     }
 
     /**
-     * @return {Boolean} kas paigutus on „read" (mitte „tulbad")
+     * @return {Boolean} whether the layout is "rows" (not "columns")
      */
     Editor.prototype.isRows = function() {
         return !!(this.layoutSelect && this.layoutSelect.value === 'rows');
     };
 
     /**
-     * Uuenda tulpade/ridade arvu välja silti vastavalt paigutusele.
-     * Muudab ainult sildi esimest tekstisõlme, säilitades abinupu jm.
+     * Update the label of the number of columns/rows field according to the layout.
+     * Changes only the first text node of the label, keeping the help button etc.
      */
     Editor.prototype.updateCountLabel = function() {
         if (!this.numSelect || !this.numSelect.id) {
@@ -269,11 +269,11 @@ define([], function() {
     };
 
     /**
-     * Tõlge keelestringi võtme järgi.
+     * Translation by language string key.
      *
      * @param {String} key
-     * @param {Object} replacements asendused kujul {nimi: väärtus}
-     * @return {String} tõlge
+     * @param {Object} replacements replacements in the form {name: value}
+     * @return {String} translation
      */
     Editor.prototype.t = function(key, replacements) {
         var out = this.s[key] || key;
@@ -284,7 +284,7 @@ define([], function() {
     };
 
     /**
-     * @return {Number} valitud tulpade arv
+     * @return {Number} selected number of columns
      */
     Editor.prototype.getNumColumns = function() {
         var n = this.numSelect ? parseInt(this.numSelect.value, 10) : this.columns.length;
@@ -292,7 +292,7 @@ define([], function() {
     };
 
     /**
-     * Laadi mudel peidetud väljalt ja rekonstrueeri lahtrite _prev valikud.
+     * Load the model from the hidden field and rebuild the _prev selections of the cells.
      *
      * @return {Array}
      */
@@ -323,7 +323,7 @@ define([], function() {
             };
         });
 
-        // Rekonstrueeri _prev ühendused vastusevõtmest.
+        // Rebuild the _prev connections from the answer key.
         (data.answerkey || []).forEach(function(item) {
             if (!item || !item.from || !item.to) {
                 return;
@@ -343,7 +343,7 @@ define([], function() {
     };
 
     /**
-     * Taga, et tulpi oleks vähemalt nõutud arv; igas vähemalt üks lahter.
+     * Make sure there are at least the required number of columns, each with at least one cell.
      *
      * @param {Number} n
      */
@@ -353,7 +353,7 @@ define([], function() {
         }
         if (this.columns.length > n) {
             this.columns = this.columns.slice(0, n);
-            // Eemalda ühendused, mis viitavad kadunud tulpadele.
+            // Remove connections that refer to removed columns.
             this.columns.forEach(function(col, ci) {
                 col.cells.forEach(function(cell) {
                     if (ci === 0) {
@@ -371,16 +371,16 @@ define([], function() {
     };
 
     /**
-     * @return {Element} tühi lahter
+     * @return {Element} empty cell
      */
     Editor.prototype.blankCell = function() {
-        // Uue lahtri püsiva id annab server salvestamisel.
+        // The persistent id of a new cell is assigned by the server on save.
         return {id: '', text: '', image: '', imageurl: '', imageposition: 'above',
             imageleftsize: 'small', imagealign: 'center', alt: '', prev: []};
     };
 
     /**
-     * Renderda kogu toimetaja.
+     * Render the whole editor.
      */
     Editor.prototype.render = function() {
         var self = this;
@@ -394,12 +394,12 @@ define([], function() {
         }
         this.root.appendChild(grid);
 
-        // Kohanda ridade arv nii, et kadunud tulba lahtrite valikud ei jääks.
+        // Adjust the number of rows so that no selections of cells of a removed column remain.
         self.pruneConnections();
     };
 
     /**
-     * Renderda üks tulp.
+     * Render one column.
      *
      * @param {Number} c
      * @return {Element}
@@ -440,7 +440,7 @@ define([], function() {
     };
 
     /**
-     * Renderda üks lahter.
+     * Render one cell.
      *
      * @param {Number} c
      * @param {Number} r
@@ -452,7 +452,7 @@ define([], function() {
 
         var rte = this.makeRichText(cell.text, function(html) {
             cell.text = html;
-            // Uuenda järgmise tulba ühenduste silte, sest need viitavad sellele.
+            // Update the connection labels of the next column, because they refer to this one.
             self.refreshConnectionsForColumn(c + 1);
             self.serialize();
         });
@@ -467,7 +467,7 @@ define([], function() {
             self.serialize();
         });
 
-        // Üleslaaditud pildi valik (rippmenüü + eelvaade + värskendus).
+        // Selection of an uploaded image (drop-down + preview + refresh).
         var imageSelect = el('select', {'class': 'form-control cc-ed-imgsel'});
         var imagePreview = el('img', {'class': 'cc-ed-imgpreview', alt: ''});
         var refreshBtn = el('button', {
@@ -500,7 +500,7 @@ define([], function() {
                 self.serialize();
             });
 
-        // Joondus (ainult teksti kohal oleva pildi jaoks; pealkirjata).
+        // Alignment (only for an image above the text; without a label).
         var align = this.select(['left', 'center'],
             [this.t('imageAlignLeft'), this.t('imageAlignCenter')],
             cell.imagealign === 'left' ? 'left' : 'center', function(v) {
@@ -533,13 +533,13 @@ define([], function() {
             el('label', {'class': 'cc-ed-flabel', text: this.t('alt')}), alt
         ]);
 
-        // Ühenduste valik (ainult 2.–4. tulbas, viitab eelmisele tulbale).
+        // Selection of connections (from the second column on, refers to the previous column).
         var connections = el('div', {'class': 'cc-ed-conn'});
         if (c >= 1) {
             this.fillConnections(connections, c, r);
         }
 
-        // Tööriistariba.
+        // Toolbar.
         var tools = el('div', {'class': 'cc-ed-tools'}, [
             this.toolButton('▲', this.t('moveUp'), function() {
                 self.moveCell(c, r, -1);
@@ -562,7 +562,7 @@ define([], function() {
     };
 
     /**
-     * Täida ühenduste valiku plokk märkeruutudega eelmise tulba lahtrite jaoks.
+     * Fill the connection selection block with checkboxes for the cells of the previous column.
      *
      * @param {Element} container
      * @param {Number} c
@@ -606,8 +606,8 @@ define([], function() {
     };
 
     /**
-     * Uuenda antud tulba kõigi lahtrite ühendusplokid (nt kui eelmise tulba
-     * tekst muutus).
+     * Update the connection blocks of all cells in the given column (e.g. when the text
+     * of the previous column changed).
      *
      * @param {Number} c
      */
@@ -627,7 +627,7 @@ define([], function() {
     };
 
     /**
-     * Lahtri silt: "(nr). tekst" nagu H5P-s.
+     * Cell label: "(no.) text" as in H5P.
      *
      * @param {Object} cell
      * @param {Number} idx
@@ -639,10 +639,10 @@ define([], function() {
     };
 
     /**
-     * Rikastekstitoimetaja lahtri sisu jaoks (H5P html-vidiku vaste).
-     * Iseseisev kontroll: nupurida + contenteditable ala, salvestab HTML-i.
+     * Rich text editor for the cell content (counterpart of the H5P html widget).
+     * Standalone control: button bar + contenteditable area, saves HTML.
      *
-     * @param {String} html algne HTML
+     * @param {String} html initial HTML
      * @param {Function} onchange
      * @return {Object} {wrapper, area}
      */
@@ -681,7 +681,7 @@ define([], function() {
                 title: title, 'aria-label': title
             }, label);
             b.addEventListener('mousedown', function(e) {
-                // Väldi fookuse kadu enne käsu täitmist.
+                // Avoid losing the focus before the command is executed.
                 e.preventDefault();
             });
             b.addEventListener('click', handler);
@@ -721,7 +721,7 @@ define([], function() {
             })
         ]);
 
-        // Lingi sisestamise rida (brauseri prompt()-akna asemel).
+        // Link entry row (instead of the browser's prompt() window).
         var savedRange = null;
         var linkInput = el('input', {
             type: 'url', 'class': 'form-control form-control-sm cc-ed-rte-linkinput',
@@ -775,7 +775,7 @@ define([], function() {
     };
 
     /**
-     * Täida üks pildivaliku rippmenüü üleslaaditud failinimedega.
+     * Fill one image selection drop-down with the names of the uploaded files.
      *
      * @param {Element} select
      * @param {Object} cell
@@ -794,7 +794,7 @@ define([], function() {
             }
             select.appendChild(opt);
         });
-        // Kui salvestatud pilti nimekirjas veel pole, hoia see siiski valikus alles.
+        // If the saved image is not in the list yet, keep it selectable anyway.
         if (current && !found) {
             var opt2 = el('option', {value: current}, current);
             opt2.setAttribute('selected', 'selected');
@@ -804,7 +804,7 @@ define([], function() {
     };
 
     /**
-     * Uuenda lahtri pildi eelvaadet.
+     * Update the image preview of the cell.
      *
      * @param {Element} img
      * @param {Object} cell
@@ -826,7 +826,7 @@ define([], function() {
     };
 
     /**
-     * Täida kõik pildivalikud uuesti pärast failinimekirja laadimist.
+     * Fill all image selections again after the file list has been loaded.
      */
     Editor.prototype.populateImageSelects = function() {
         var self = this;
@@ -837,7 +837,7 @@ define([], function() {
     };
 
     /**
-     * Loe üleslaaditud lahtripiltide nimekiri mustandialast (Moodle draftfiles AJAX).
+     * Read the list of uploaded cell images from the draft area (Moodle draftfiles AJAX).
      */
     Editor.prototype.loadImageFiles = function() {
         var self = this;
@@ -869,12 +869,12 @@ define([], function() {
             self.populateImageSelects();
             return self.imageFiles;
         }).catch(function() {
-            // Vaikselt: kui nimekirja ei saa, jäävad väljad URL-i ja käsitsi valiku peale.
+            // Silently: if the list cannot be loaded, the fields fall back to the URL and manual selection.
         });
     };
 
     /**
-     * Loo select-element.
+     * Create a select element.
      *
      * @param {Array} values
      * @param {Array} labels
@@ -898,7 +898,7 @@ define([], function() {
     };
 
     /**
-     * Väike tööriistanupp.
+     * Small tool button.
      *
      * @param {String} glyph
      * @param {String} title
@@ -915,7 +915,7 @@ define([], function() {
     };
 
     /**
-     * Nihuta lahtrit üles/alla ja teisenda ühendusviited.
+     * Move a cell up/down and convert the connection references.
      *
      * @param {Number} c
      * @param {Number} r
@@ -931,7 +931,7 @@ define([], function() {
         cells[r] = cells[target];
         cells[target] = tmp;
 
-        // Järgmise tulba viited sellele tulbale tuleb r <-> target vahetada.
+        // References from the next column to this column must swap r <-> target.
         if (c + 1 < this.columns.length) {
             this.columns[c + 1].cells.forEach(function(cell) {
                 cell.prev = cell.prev.map(function(p) {
@@ -950,7 +950,7 @@ define([], function() {
     };
 
     /**
-     * Eemalda lahter ja korrasta viited.
+     * Remove a cell and tidy up the references.
      *
      * @param {Number} c
      * @param {Number} r
@@ -962,7 +962,7 @@ define([], function() {
         }
         cells.splice(r, 1);
 
-        // Järgmise tulba viited: eemalda r, nihuta suuremad ühe võrra alla.
+        // References from the next column: remove r, shift the larger ones down by one.
         if (c + 1 < this.columns.length) {
             this.columns[c + 1].cells.forEach(function(cell) {
                 cell.prev = cell.prev.filter(function(p) {
@@ -977,7 +977,7 @@ define([], function() {
     };
 
     /**
-     * Eemalda ühendusviited, mis jäävad väljapoole olemasolevaid lahtreid.
+     * Remove connection references that point outside the existing cells.
      */
     Editor.prototype.pruneConnections = function() {
         var self = this;
@@ -996,7 +996,7 @@ define([], function() {
     };
 
     /**
-     * Kirjuta kanooniline mudel peidetud väljale.
+     * Write the canonical model to the hidden field.
      */
     Editor.prototype.serialize = function() {
         var n = this.getNumColumns();
@@ -1051,9 +1051,9 @@ define([], function() {
 
     return {
         /**
-         * Käivita toimetaja.
+         * Start the editor.
          *
-         * @param {String} rootSelector toimetaja juurelemendi valija; seaded on selle data-config atribuudis
+         * @param {String} rootSelector selector of the editor root element; the settings are in its data-config attribute
          */
         init: function(rootSelector) {
             var attempts = 0;

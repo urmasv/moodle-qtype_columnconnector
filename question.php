@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector küsimuse definitsioon ja hindamisloogika.
+ * Question definition and grading logic for columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -23,40 +23,40 @@
  */
 
 /**
- * Esindab üht columnconnector küsimust, kui õppija seda lahendab.
+ * Represents one columnconnector question while a learner is attempting it.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_columnconnector_question extends question_graded_automatically {
-    /** @var int tulpade (või ridade) arv, 2–7. */
+    /** @var int number of columns (or rows), 2–7. */
     public $numcolumns;
-    /** @var string 'columns' või 'rows'. */
+    /** @var string 'columns' or 'rows'. */
     public $layoutmode;
-    /** @var string 'curved' või 'straight'. */
+    /** @var string 'curved' or 'straight'. */
     public $linestyle;
-    /** @var int kas näidata nuppu "Tühista ühendused". */
+    /** @var int whether to show the "Clear connections" button. */
     public $showclear;
-    /** @var int kas näidata puuduvaid ühendusi õppijale pärast esitamist. */
+    /** @var int whether to show the missing connections to the learner after submission. */
     public $showmissing;
-    /** @var float punktid õige ühenduse eest. */
+    /** @var float points for a correct connection. */
     public $correctpoints;
-    /** @var float punktid vale ühenduse eest. */
+    /** @var float points for an incorrect connection. */
     public $incorrectpoints;
-    /** @var float punktid puuduva ühenduse eest. */
+    /** @var float points for a missing connection. */
     public $missingpoints;
 
-    /** @var array tulbad: [['title' => '', 'cells' => [['text' => .., 'imageurl' => .., ..], ..]], ..]. */
+    /** @var array columns: [['title' => '', 'cells' => [['text' => .., 'imageurl' => .., ..], ..]], ..]. */
     public $columns = [];
-    /** @var array õigete ühenduste võti: [['from' => ['col', 'row'], 'to' => ['col', 'row']], ..]. */
+    /** @var array answer key of the correct connections: [['from' => ['col', 'row'], 'to' => ['col', 'row']], ..]. */
     public $answerkey = [];
 
-    /** @var array kuvamisjärjekord tulba kohta, määratakse start_attempt käigus. */
+    /** @var array display order per column, set in start_attempt. */
     protected $displayorder = [];
 
     /**
-     * Alusta uut katset: sega iga tulba lahtrite kuvamisjärjekord.
+     * Start a new attempt: shuffle the display order of the cells in each column.
      *
      * @param question_attempt_step $step
      * @param int $variant
@@ -71,7 +71,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Taasta katse olek andmebaasist (kuvamisjärjekord).
+     * Restore the attempt state from the database (display order).
      *
      * @param question_attempt_step $step
      */
@@ -87,14 +87,14 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Kontrolli, kas katset saab teise küsimuseversiooniga ümber hinnata.
+     * Check whether the attempt can be regraded with another version of the question.
      *
-     * Katse olek ('_order<tulp>') ja vastused viitavad lahtritele reaindeksiga.
-     * Ümberhindamine on lubatud ainult siis, kui igas tulbas on samad lahtrid
-     * samas järjekorras. Lahtreid tuvastatakse püsiva id järgi (lahtri sisu
-     * parandamine on lubatud). Kui mõnel lahtril pole usaldusväärset id-d (vana
-     * sisu või asukohapõhine id, vt qtype_columnconnector::is_reliable_cell_id()),
-     * nõutakse, et lahtrite sisu oleks samades kohtades identne.
+     * The attempt state ('_order<column>') and the responses refer to cells by row index.
+     * Regrading is allowed only if every column has the same cells
+     * in the same order. Cells are identified by their persistent id (correcting the
+     * cell content is allowed). If a cell has no reliable id (old
+     * content or a position-based id, see qtype_columnconnector::is_reliable_cell_id()),
+     * the content of the cells in the same positions must be identical.
      *
      * @param question_definition $otherversion
      * @return string|null
@@ -126,7 +126,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Kas kahe versiooni samal kohal olevad lahtrid on sama lahter.
+     * Whether the cells in the same position in two versions are the same cell.
      *
      * @param mixed $a
      * @param mixed $b
@@ -140,15 +140,15 @@ class qtype_columnconnector_question extends question_graded_automatically {
         if (qtype_columnconnector::is_reliable_cell_id($ida) && qtype_columnconnector::is_reliable_cell_id($idb)) {
             return $ida === $idb;
         }
-        // Usaldusväärne id puudub: võrdle sisu.
+        // No reliable id: compare the content.
         return qtype_columnconnector::cell_content_signature($a) === qtype_columnconnector::cell_content_signature($b);
     }
 
     /**
-     * Tagasta tulba lahtrite kuvamisjärjekord.
+     * Return the display order of the cells in a column.
      *
      * @param int $colindex
-     * @return array reaindeksid kuvamisjärjekorras
+     * @return array row indexes in display order
      */
     public function get_display_order($colindex) {
         if (isset($this->displayorder[$colindex])) {
@@ -158,7 +158,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Oodatavad vastuse väljad.
+     * Expected response fields.
      *
      * @return array
      */
@@ -167,7 +167,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Kas vastus on täielik (vähemalt üks ühendus).
+     * Whether the response is complete (at least one connection).
      *
      * @param array $response
      * @return bool
@@ -177,7 +177,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Kas vastust saab hinnata.
+     * Whether the response can be graded.
      *
      * @param array $response
      * @return bool
@@ -187,7 +187,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Veateade, kui vastus pole hinnatav.
+     * Error message if the response cannot be graded.
      *
      * @param array $response
      * @return string
@@ -200,7 +200,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Kas kaks vastust on samad (suunast ja järjekorrast sõltumata).
+     * Whether two responses are the same (regardless of direction and order).
      *
      * @param array $prevresponse
      * @param array $newresponse
@@ -212,7 +212,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Täispunkte andev vastus.
+     * Response that gives full marks.
      *
      * @return array
      */
@@ -221,7 +221,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Inimloetav kokkuvõte vastusest.
+     * Human-readable summary of the response.
      *
      * @param array $response
      * @return string
@@ -239,12 +239,12 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Klassifitseeri vastus statistika jaoks.
+     * Classify the response for the statistics.
      *
-     * Iga naabertulpade lahtripaar on eraldi osa, millel on kaks vastuseklassi:
-     * "connected" (ühendus tehti) ja "notconnected" (ühendust ei tehtud). Osade ja
-     * klasside id-d vastavad qtype_columnconnector::get_possible_responses() väljundile.
-     * Vastuseta katse korral on iga osa "vastus puudub".
+     * Every pair of cells in neighbouring columns is a separate part with two response classes:
+     * "connected" (the connection was made) and "notconnected" (the connection was not made). The ids of
+     * the parts and classes match the output of qtype_columnconnector::get_possible_responses().
+     * For an attempt without a response, every part is "no response".
      *
      * @param array $response
      * @return question_classified_response[]
@@ -269,9 +269,9 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Kõik naabertulpade lahtripaarid (statistika osad).
+     * All pairs of cells in neighbouring columns (the parts of the statistics).
      *
-     * @return array võti => ['conn' => ühendus]
+     * @return array key => ['conn' => connection]
      */
     public function get_response_pairs() {
         $pairs = [];
@@ -288,15 +288,15 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Lahtripaari vastuseklassi silt ja murdosa.
+     * Label and fraction of the response class of a cell pair.
      *
-     * Ühendatud paar: õige eest correctpoints, vale eest incorrectpoints.
-     * Ühendamata paar: õige ühenduse puudumise eest missingpoints, muidu 0.
-     * Murdosa on punktid jagatud maksimumpunktidega.
+     * Connected pair: correctpoints if correct, incorrectpoints if incorrect.
+     * Unconnected pair: missingpoints for a missing correct connection, otherwise 0.
+     * The fraction is the points divided by the maximum points.
      *
      * @param array $conn
-     * @param string $class 'connected' või 'notconnected'
-     * @return array [silt, murdosa]
+     * @param string $class 'connected' or 'notconnected'
+     * @return array [label, fraction]
      */
     public function get_pair_class_details(array $conn, $class) {
         $correct = isset($this->get_answerkey_map()[self::connection_key($conn)]);
@@ -313,7 +313,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Hinda vastus.
+     * Grade the response.
      *
      * @param array $response
      * @return array [fraction, question_state]
@@ -330,7 +330,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Ligipääsu kontroll küsimuse failidele.
+     * Access check for the question files.
      *
      * @param question_attempt $qa
      * @param question_display_options $options
@@ -342,17 +342,17 @@ class qtype_columnconnector_question extends question_graded_automatically {
      */
     public function check_file_access($qa, $options, $component, $filearea, $args, $forcedownload) {
         if ($component == 'qtype_columnconnector' && $filearea == 'cellimages') {
-            // Lahtrite pildid on seotud selle küsimuse id-ga.
+            // The cell images are linked to the id of this question.
             return reset($args) == $this->id;
         }
-        // Küsimuse tekst ja üldtagasiside käsitleb põhiklass.
+        // The question text and general feedback are handled by the base class.
         return parent::check_file_access($qa, $options, $component, $filearea, $args, $forcedownload);
     }
 
     /**
-     * Õppija ühenduste olek: kas iga ühendus on õige või vale.
+     * State of the learner's connections: whether each connection is correct or incorrect.
      *
-     * @param array $connections normaliseeritud ühendused
+     * @param array $connections normalised connections
      * @return array [['from' => .., 'to' => .., 'status' => 'correct'|'incorrect'], ..]
      */
     public function get_connection_feedback(array $connections) {
@@ -366,9 +366,9 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Õiged ühendused, mida õppija ei teinud.
+     * Correct connections that the learner did not make.
      *
-     * @param array $connections normaliseeritud ühendused
+     * @param array $connections normalised connections
      * @return array
      */
     public function get_missing_connections(array $connections) {
@@ -383,7 +383,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Ühenduse lühikirjeldus, nt "Tallinn – Eesti".
+     * Short description of a connection, e.g. "Tallinn – Estonia".
      *
      * @param array $conn
      * @return string
@@ -393,7 +393,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Lahtri lühikirjeldus (tekst, alt-tekst või asukoht).
+     * Short description of a cell (text, alt text or position).
      *
      * @param array $pos ['col' => .., 'row' => ..]
      * @return string
@@ -416,7 +416,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Kas lahter on selles küsimuses olemas.
+     * Whether the cell exists in this question.
      *
      * @param array $pos ['col' => .., 'row' => ..]
      * @return bool
@@ -426,9 +426,9 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Õigete ühenduste võtmed.
+     * Keys of the correct connections.
      *
-     * @return array võti => true
+     * @return array key => true
      */
     protected function get_answerkey_map() {
         $map = [];
@@ -439,7 +439,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Maksimumpunktid (õigete ühenduste arv × punktid õige eest).
+     * Maximum points (number of correct connections × points for a correct connection).
      *
      * @return float
      */
@@ -448,7 +448,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Dekodeeri esitatud vastus normaliseeritud ühenduste massiiviks.
+     * Decode the submitted response into an array of normalised connections.
      *
      * @param array $response
      * @return array [['from' => ['col', 'row'], 'to' => ['col', 'row']], ..]
@@ -461,10 +461,10 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Dekodeeri ühendused JSON-stringist või massiivist (duplikaadid eemaldatakse).
+     * Decode connections from a JSON string or an array (duplicates are removed).
      *
-     * @param mixed $raw JSON-string või massiiv
-     * @return array normaliseeritud ühendused
+     * @param mixed $raw JSON string or array
+     * @return array normalised connections
      */
     public static function decode_connections($raw) {
         if (is_string($raw)) {
@@ -493,9 +493,9 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Vii üks ühendus kujule ['from' => ['col', 'row'], 'to' => ['col', 'row']].
+     * Convert one connection to the form ['from' => ['col', 'row'], 'to' => ['col', 'row']].
      *
-     * Kontrollib, et tegemist on naabertulpadega. Tagastab null, kui vigane.
+     * Checks that the columns are neighbours. Returns null if invalid.
      *
      * @param mixed $item
      * @return array|null
@@ -521,7 +521,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Suunast sõltumatu võti ühenduse jaoks.
+     * Direction-independent key of a connection.
      *
      * @param array $conn
      * @return string
@@ -536,7 +536,7 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Ühenduste sorditud võtmed.
+     * Sorted keys of the connections.
      *
      * @param array $connections
      * @return array
@@ -548,15 +548,15 @@ class qtype_columnconnector_question extends question_graded_automatically {
     }
 
     /**
-     * Puhas hindamisloogika (samaväärne H5P.ColumnConnector valemiga).
+     * Pure grading logic (equivalent to the H5P.ColumnConnector formula).
      *
-     * Ei sõltu Moodle'ist, et oleks eraldi testitav.
+     * Does not depend on Moodle, so that it can be tested separately.
      *
-     * @param array $answerkey õiged ühendused
-     * @param array $response õppija ühendused (normaliseeritud)
-     * @param float $cp punktid õige eest
-     * @param float $ip punktid vale eest
-     * @param float $mp punktid puuduva eest
+     * @param array $answerkey correct connections
+     * @param array $response the learner's connections (normalised)
+     * @param float $cp points for a correct connection
+     * @param float $ip points for an incorrect connection
+     * @param float $mp points for a missing connection
      * @return array [fraction, score, incorrect, missing, points, maxpoints]
      */
     public static function grade_connections(array $answerkey, array $response, $cp, $ip, $mp) {

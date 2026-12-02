@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector küsimuse renderdaja.
+ * Renderer for the columnconnector question.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -23,7 +23,7 @@
  */
 
 /**
- * columnconnector renderdaja.
+ * columnconnector renderer.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -31,11 +31,11 @@
  */
 class qtype_columnconnector_renderer extends qtype_renderer {
     /**
-     * Renderda küsimuse sõnastus ja juhtelemendid.
+     * Render the question text and the controls.
      *
-     * Õigsus arvutatakse serveris: brauserisse saadetakse ainult õppija enda
-     * ühenduste olek ning puuduvad ühendused ainult siis, kui õiget vastust
-     * tohib näidata.
+     * Correctness is computed on the server: only the state of the learner's own
+     * connections is sent to the browser, and the missing connections only if the right
+     * answer may be shown.
      *
      * @param question_attempt $qa
      * @param question_display_options $options
@@ -66,7 +66,7 @@ class qtype_columnconnector_renderer extends qtype_renderer {
 
         $out .= html_writer::start_tag('div', ['class' => 'ablock']);
 
-        // Peidetud väli õppija vastuse jaoks (JSON ühendused); html_writer escape'ib väärtuse.
+        // Hidden field for the learner's response (connections as JSON); html_writer escapes the value.
         $out .= html_writer::empty_tag('input', [
             'type' => 'hidden',
             'name' => $inputname,
@@ -80,7 +80,7 @@ class qtype_columnconnector_renderer extends qtype_renderer {
             ['id' => $helpid, 'class' => 'cc-sr-only']
         );
 
-        // Mängija seaded antakse data-atribuudina, et vältida js_call_amd parameetrite mahupiirangut.
+        // The player settings are passed as a data attribute to avoid the js_call_amd parameter size limit.
         $config = [
             'containerId' => $containerid,
             'inputName' => $inputname,
@@ -154,7 +154,7 @@ class qtype_columnconnector_renderer extends qtype_renderer {
         $out .= html_writer::end_tag('div'); // Div cc-columns.
         $out .= html_writer::end_tag('div'); // Div cc-stage.
 
-        // Nupp "Tühista ühendused".
+        // The "Clear connections" button.
         if (!empty($question->showclear) && !$readonly) {
             $out .= html_writer::start_tag('div', ['class' => 'cc-controls']);
             $out .= html_writer::tag(
@@ -165,7 +165,7 @@ class qtype_columnconnector_renderer extends qtype_renderer {
             $out .= html_writer::end_tag('div');
         }
 
-        // Ligipääsetavuse teadete ala.
+        // Area for accessibility announcements.
         $out .= html_writer::tag('div', '', [
             'class' => 'cc-sr-status cc-sr-only',
             'aria-live' => 'polite',
@@ -194,7 +194,7 @@ class qtype_columnconnector_renderer extends qtype_renderer {
     }
 
     /**
-     * Renderda üks lahter nupuna.
+     * Render one cell as a button.
      *
      * @param question_attempt $qa
      * @param qtype_columnconnector_question $question
@@ -216,7 +216,7 @@ class qtype_columnconnector_renderer extends qtype_renderer {
             $contentclass .= ' cc-cell-align-' . $align;
         }
 
-        // Eelista üleslaaditud pilti; muidu kasuta välist URL-i.
+        // Prefer the uploaded image; otherwise use the external URL.
         $src = '';
         $image = trim((string)($cell['image'] ?? ''));
         if ($image !== '') {
@@ -251,10 +251,10 @@ class qtype_columnconnector_renderer extends qtype_renderer {
             );
         }
 
-        // Lahter on konteiner, milles on eraldi valikunupp ja sisu. Sisu (sh hüperlingid)
-        // ei asu nupu sees: HTML ei luba nupu sees teisi interaktiivseid elemente ning
-        // lingi avamine ja lahtri valimine on eraldi juhtelemendid. Nupp katab kogu lahtri
-        // pinna, sisu läbib klõpsud nupuni, välja arvatud lingid (vt styles.css).
+        // The cell is a container with a separate selection button and the content. The content (incl. hyperlinks)
+        // is not inside the button: HTML does not allow other interactive elements inside a button, and
+        // opening a link and selecting the cell are separate controls. The button covers the whole cell
+        // area; clicks pass through the content to the button, except for links (see styles.css).
         $label = $question->describe_cell(['col' => $col, 'row' => $row]);
         $buttonattributes = [
             'type' => 'button',
@@ -279,11 +279,11 @@ class qtype_columnconnector_renderer extends qtype_renderer {
     }
 
     /**
-     * Tekstiline kokkuvõte ühendustest ülevaates (ekraanilugejatele).
+     * Text summary of the connections in review (for screen readers).
      *
      * @param qtype_columnconnector_question $question
-     * @param array $connections ühendused koos olekuga
-     * @param array $missing puuduvad õiged ühendused
+     * @param array $connections connections with their state
+     * @param array $missing missing correct connections
      * @return string
      */
     protected function connection_summary($question, array $connections, array $missing) {
@@ -313,7 +313,7 @@ class qtype_columnconnector_renderer extends qtype_renderer {
     }
 
     /**
-     * Konkreetset tagasisidet pole eraldi väljadena; tulemus on standardse hindeteate kaudu.
+     * There is no separate specific feedback field; the result is shown with the standard grade message.
      *
      * @param question_attempt $qa
      * @return string
@@ -323,10 +323,10 @@ class qtype_columnconnector_renderer extends qtype_renderer {
     }
 
     /**
-     * Õige vastus tekstina ülevaates.
+     * Right answer as text in review.
      *
-     * Kuvatakse ainult siis, kui küsimuses on lubatud puuduvate ühenduste näitamine
-     * (sama tingimus, mis puuduvate joonte puhul).
+     * Shown only if showing the missing connections is enabled in the question
+     * (the same condition as for the missing lines).
      *
      * @param question_attempt $qa
      * @return string
@@ -341,6 +341,17 @@ class qtype_columnconnector_renderer extends qtype_renderer {
         if ($summary === '') {
             return '';
         }
-        return get_string('correctansweris', 'qtype_columnconnector', s($summary));
+        // The summary is plain text. It is passed through the Moodle filters (e.g. MathJax),
+        // so that formulas are shown as in the cells and not as raw code.
+        $html = $question->format_text(
+            s($summary),
+            FORMAT_HTML,
+            $qa,
+            'qtype_columnconnector',
+            'celltext',
+            $question->id,
+            true
+        );
+        return get_string('correctansweris', 'qtype_columnconnector', $html);
     }
 }

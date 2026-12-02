@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector küsimuse toimetamise vorm.
+ * Editing form for the columnconnector question.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -27,15 +27,15 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->dirroot . '/question/type/columnconnector/questiontype.php');
 
 /**
- * columnconnector küsimuse toimetamise vorm.
+ * Editing form for the columnconnector question.
  *
- * Tulpi, lahtreid ja õigeid ühendusi toimetatakse visuaalse toimetajaga
- * (AMD-moodul qtype_columnconnector/editor), mis kirjutab kokku pandud mudeli
- * peidetud väljale. Õpetaja JSON-i ei näe.
+ * Columns, cells and correct connections are edited with a visual editor
+ * (AMD module qtype_columnconnector/editor) that writes the assembled model
+ * to a hidden field. The teacher does not see the JSON.
  */
 class qtype_columnconnector_edit_form extends question_edit_form {
     /**
-     * Küsimusetüübi nimi.
+     * Name of the question type.
      *
      * @return string
      */
@@ -44,14 +44,14 @@ class qtype_columnconnector_edit_form extends question_edit_form {
     }
 
     /**
-     * Lisa tüübispetsiifilised väljad.
+     * Add the type-specific fields.
      *
      * @param MoodleQuickForm $mform
      */
     protected function definition_inner($mform) {
         global $PAGE;
 
-        // Visuaalne toimetaja üleval: tulbad, lahtrid, õiged ühendused.
+        // Visual editor at the top: columns, cells, correct connections.
         $mform->addElement(
             'header',
             'columnconnectorcontent',
@@ -59,8 +59,8 @@ class qtype_columnconnector_edit_form extends question_edit_form {
         );
         $mform->setExpanded('columnconnectorcontent');
 
-        // Impordi olemasolevast H5P.ColumnConnector failist (vormisisene, ilma AJAX-ita).
-        // Kuvatakse ainult siis, kui administraator on selle lubanud (vaikimisi väljas).
+        // Import from an existing H5P.ColumnConnector file (within the form, without AJAX).
+        // Shown only if an administrator has enabled it (off by default).
         if (get_config('qtype_columnconnector', 'enableh5pimport')) {
             $mform->addElement(
                 'filepicker',
@@ -78,7 +78,7 @@ class qtype_columnconnector_edit_form extends question_edit_form {
             );
         }
 
-        // Paigutus (tulbad/read) — sisusektsioonis, tulpade arvu ees.
+        // Layout (columns/rows) — in the content section, before the number of columns.
         $mform->addElement(
             'select',
             'layoutmode',
@@ -99,7 +99,7 @@ class qtype_columnconnector_edit_form extends question_edit_form {
         $mform->setDefault('numcolumns', 2);
         $mform->addHelpButton('numcolumns', 'numcolumns', 'qtype_columnconnector');
 
-        // Lahtrite piltide üleslaadimine (H5P image-välja vaste).
+        // Upload of the cell images (counterpart of the H5P image field).
         $mform->addElement(
             'filemanager',
             'cellimages',
@@ -109,13 +109,13 @@ class qtype_columnconnector_edit_form extends question_edit_form {
         );
         $mform->addHelpButton('cellimages', 'cellimages', 'qtype_columnconnector');
 
-        // Peidetud väli, kuhu toimetaja kirjutab kokku pandud mudeli.
+        // Hidden field into which the editor writes the assembled model.
         $mform->addElement('hidden', 'contentjson', '');
         $mform->setType('contentjson', PARAM_RAW);
 
-        // Konteiner, kuhu AMD-toimetaja end renderdab.
-        // Toimetaja seaded ja tekstid antakse data-atribuudina (mitte js_call_amd
-        // parameetritena), et vältida Moodle'i parameetrite mahupiirangut.
+        // Container in which the AMD editor renders itself.
+        // The editor settings and texts are passed as a data attribute (not as js_call_amd
+        // parameters) to avoid Moodle's size limit for the parameters.
         $editorconfig = [
         'rootSelector' => '#cc-editor-root',
         'inputId' => 'id_contentjson',
@@ -178,7 +178,7 @@ class qtype_columnconnector_edit_form extends question_edit_form {
         ]));
         $PAGE->requires->js_call_amd('qtype_columnconnector/editor', 'init', ['#cc-editor-root']);
 
-        // Seaded allpool.
+        // Settings below.
         $mform->addElement(
             'header',
             'columnconnectorheader',
@@ -241,7 +241,7 @@ class qtype_columnconnector_edit_form extends question_edit_form {
     }
 
     /**
-     * Valmista salvestatud andmed vormi jaoks ette.
+     * Prepare the saved data for the form.
      *
      * @param object $question
      * @return object
@@ -262,7 +262,7 @@ class qtype_columnconnector_edit_form extends question_edit_form {
             $question->contentjson = $options->content ?? '';
         }
 
-        // Valmista lahtrite piltide mustandiala ette (laadib olemasolevad failid).
+        // Prepare the cell images draft area (loads the existing files).
         $draftitemid = file_get_submitted_draft_itemid('cellimages');
         file_prepare_draft_area(
             $draftitemid,
@@ -278,13 +278,13 @@ class qtype_columnconnector_edit_form extends question_edit_form {
     }
 
     /**
-     * Käitle vormisisest „Laadi H5P-st" nuppu: loe .h5p, teisenda ja täida vorm.
+     * Handle the in-form "Load from H5P" button: read the .h5p, convert it and fill in the form.
      */
     public function definition_after_data() {
         parent::definition_after_data();
         $mform = $this->_form;
 
-        // Import toimib ainult siis, kui administraator on selle lubanud.
+        // Import works only if an administrator has enabled it.
         if (!get_config('qtype_columnconnector', 'enableh5pimport')) {
             return;
         }
@@ -306,7 +306,7 @@ class qtype_columnconnector_edit_form extends question_edit_form {
             return;
         }
 
-        // Pildid salvestatakse samasse lahtripiltide mustandialasse, mida failihaldur kasutab.
+        // The images are saved into the same cell images draft area that the file manager uses.
         $cellimagesdraft = file_get_submitted_draft_itemid('cellimages');
 
         try {
@@ -327,28 +327,28 @@ class qtype_columnconnector_edit_form extends question_edit_form {
         if ($mform->elementExists('contentjson')) {
             $mform->getElement('contentjson')->setValue($contentjson);
         }
-        // H5P „Juhis õppijale" -> Moodle'i küsimuse tekst.
+        // H5P "Instructions for the learner" -> Moodle question text.
         if ($instructions !== '' && $mform->elementExists('questiontext')) {
             $mform->getElement('questiontext')->setValue(
                 ['text' => $instructions, 'format' => FORMAT_HTML]
             );
         }
-        // Lahtripildid on juba mustandialas; failihaldur ja toimetaja kuvavad need.
+        // The cell images are already in the draft area; the file manager and the editor show them.
     }
 
     /**
-     * Valideeri vormiandmed.
+     * Validate the form data.
      *
      * @param array $data
      * @param array $files
-     * @return array vead
+     * @return array errors
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
 
-        // Sisu struktuuri vead (vigane JSON, puuduvad tulbad, vigased ühendused) kontrollitakse
-        // siin; punktid, tulpade arv, tühjad tulbad ja tühi vastusevõti ühise kontrolliga
-        // qtype_columnconnector::validate_question_data(), mida kasutab ka salvestamine.
+        // Errors in the content structure (invalid JSON, missing columns, invalid connections) are checked
+        // here; points, number of columns, empty columns and an empty answer key by the shared check
+        // qtype_columnconnector::validate_question_data(), which is also used when saving.
         $numcolumns = (int)($data['numcolumns'] ?? 2);
         $sharedcontent = question_bank::get_qtype('columnconnector')->build_content((object)[
             'numcolumns' => $numcolumns,

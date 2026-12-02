@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector teegifunktsioonid.
+ * Library functions for columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -23,8 +23,8 @@
  */
 
 /**
- * Serveeri lahtrite pildid (filearea 'cellimages') pluginfile.php kaudu.
- * Ligipääsu kontrollib question_pluginfile -> qtype check_file_access.
+ * Serve the cell images (filearea 'cellimages') through pluginfile.php.
+ * Access is checked by question_pluginfile -> qtype check_file_access.
  *
  * @param stdClass $course
  * @param stdClass $cm
@@ -33,7 +33,7 @@
  * @param array $args
  * @param bool $forcedownload
  * @param array $options
- * @return bool false, kui faili ei leitud
+ * @return bool false if the file was not found
  */
 function qtype_columnconnector_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     global $CFG;

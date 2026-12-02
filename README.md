@@ -98,7 +98,7 @@ counting how many learners connected that pair and how many left it unconnected.
 
 ## Sample questions
 
-`samples/columnconnector-naidised.xml` contains sample questions in Moodle XML
+`samples/columnconnector-samples.xml` contains sample questions in Moodle XML
 format (import them into the question bank).
 
 ## Licence

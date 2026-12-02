@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * H5P.ColumnConnector -> qtype_columnconnector impordiloogika.
+ * Import logic H5P.ColumnConnector -> qtype_columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -23,29 +23,29 @@
  */
 
 /**
- * Teisendab H5P.ColumnConnector sisu selle küsimusetüübi mudeliks.
+ * Converts H5P.ColumnConnector content into the model of this question type.
  */
 class qtype_columnconnector_h5p_importer {
-    /** @var string[] tulpade rühmanimed H5P-s (1.–7. tulp). */
+    /** @var string[] column group names in H5P (columns 1–7). */
     public const COLUMN_NAMES = [
         'columnOne', 'columnTwo', 'columnThree', 'columnFour',
         'columnFive', 'columnSix', 'columnSeven',
     ];
 
-    /** @var string[] järgarvnimed (0-põhine indeks -> nimi). */
+    /** @var string[] ordinal names (0-based index -> name). */
     public const ORDINALS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
 
     /**
-     * Puhas teisendus: H5P content.json massiiv -> [numcolumns, mudel, pildiviited].
-     * Ei kasuta Moodle'i API-t, seega on eraldi testitav. Tunneb ära nii uue
-     * (2.0, dünaamiline `columns` loend) kui vana (1.3, columnOne..Four) vormingu.
+     * Pure conversion: H5P content.json array -> [numcolumns, model, image references].
+     * Does not use the Moodle API, so it can be tested separately. Recognises both the new
+     * (2.0, dynamic `columns` list) and the old (1.3, columnOne..Four) format.
      *
-     * @param array $h5p dekodeeritud content.json
+     * @param array $h5p decoded content.json
      * @return array [int $numcolumns, array $model, array $imagerefs]
-     *   $imagerefs = list of ['col'=>int, 'row'=>int, 'path'=>string] (H5P failipildid)
+     *   $imagerefs = list of ['col'=>int, 'row'=>int, 'path'=>string] (H5P image files)
      */
     public static function convert(array $h5p) {
-        // 2.0: tulbad on dünaamiline loend `columns`. 1.3: fikseeritud columnOne..Four.
+        // 2.0: the columns are a dynamic list `columns`. 1.3: fixed columnOne..Four.
         if (isset($h5p['columns']) && is_array($h5p['columns'])) {
             return self::convert_v2($h5p);
         }
@@ -53,7 +53,7 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Teisenda H5P.ColumnConnector 2.0 sisu.
+     * Convert H5P.ColumnConnector 2.0 content.
      *
      * @param array $h5p
      * @return array [int, array, array]
@@ -82,7 +82,7 @@ class qtype_columnconnector_h5p_importer {
                     'imagealign' => (($image['align'] ?? 'center') === 'left') ? 'left' : 'center',
                     'alt' => (string)($extra['alt'] ?? ''),
                 ];
-                // 2.0 üleslaaditud pilt: image.file objekt path-väljaga.
+                // 2.0 uploaded image: image.file object with a path field.
                 if (isset($image['file']) && is_array($image['file']) && !empty($image['file']['path'])) {
                     $imagerefs[] = ['col' => $c, 'row' => (int)$row, 'path' => (string)$image['file']['path']];
                 }
@@ -90,7 +90,7 @@ class qtype_columnconnector_h5p_importer {
             $columns[] = ['title' => (string)($col['title'] ?? ''), 'cells' => $cells];
         }
 
-        // Vastusevõti: iga tulba (v.a esimene) lahtri correctToPrevious viitab eelmisele tulbale.
+        // Answer key: correctToPrevious of each cell (except in the first column) refers to the previous column.
         $answerkey = [];
         for ($c = 1; $c < $numcolumns; $c++) {
             $col = (isset($rawcolumns[$c]) && is_array($rawcolumns[$c])) ? $rawcolumns[$c] : [];
@@ -112,7 +112,7 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Teisenda H5P.ColumnConnector 1.3 sisu (fikseeritud columnOne..Four).
+     * Convert H5P.ColumnConnector 1.3 content (fixed columnOne..Four).
      *
      * @param array $h5p
      * @return array [int, array, array]
@@ -139,7 +139,7 @@ class qtype_columnconnector_h5p_importer {
                     'imagealign' => (($cell['imageAlign'] ?? 'center') === 'left') ? 'left' : 'center',
                     'alt' => (string)($cell['alt'] ?? ''),
                 ];
-                // H5P failipilt (image objekt path-väljaga) -> viide hilisemaks väljavõtmiseks.
+                // H5P image file (image object with a path field) -> reference for later extraction.
                 if (isset($cell['image']) && is_array($cell['image']) && !empty($cell['image']['path'])) {
                     $imagerefs[] = ['col' => $c, 'row' => (int)$row, 'path' => (string)$cell['image']['path']];
                 }
@@ -147,7 +147,7 @@ class qtype_columnconnector_h5p_importer {
             $columns[] = ['title' => (string)($col['title'] ?? ''), 'cells' => $cells];
         }
 
-        // Vastusevõti: iga tulba (v.a esimene) lahtri correctToColumn<eelmine> väljast.
+        // Answer key: from the correctToColumn<previous> field of each cell (except in the first column).
         $answerkey = [];
         for ($c = 1; $c < $numcolumns; $c++) {
             $field = 'correctToColumn' . self::ORDINALS[$c - 1];
@@ -171,7 +171,7 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Eralda stringist 1-põhised indeksid (nt "[1,3]", "1 3", "2").
+     * Extract 1-based indexes from a string (e.g. "[1,3]", "1 3", "2").
      *
      * @param mixed $value
      * @return int[]
@@ -193,11 +193,11 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Impordi lubatud suurim maht baitides.
+     * Largest allowed import size in bytes.
      *
-     * Aluseks on saidi säte moodlecourse | maxbytes (kursuse vaikimisi üleslaadimise
-     * piirang). Väärtus 0 tähendab Moodle'is saidi üleslaadimispiirangut; tulemus ei
-     * ületa kunagi saidi ega PHP üleslaadimispiirangut.
+     * Based on the site setting moodlecourse | maxbytes (the default course upload
+     * limit). In Moodle the value 0 means the site upload limit; the result never
+     * exceeds the site or PHP upload limit.
      *
      * @return int
      */
@@ -207,10 +207,10 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Normaliseeri paketisisene suhteline tee (ilma "..", "." ja tühjade osadeta).
+     * Normalise a relative path inside the package (without "..", "." and empty parts).
      *
      * @param string $path
-     * @return string|null normaliseeritud tee või null, kui tee pole lubatud
+     * @return string|null normalised path or null if the path is not allowed
      */
     public static function normalise_package_path($path) {
         if (!is_string($path) || $path === '' || strpos($path, "\0") !== false) {
@@ -226,21 +226,21 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Impordi üleslaaditud .h5p Moodle'i mustandifailist.
+     * Import an uploaded .h5p from a Moodle draft file.
      *
-     * Arhiivi ei pakita tervikuna lahti: kõigepealt kontrollitakse faili suurust ja
-     * arhiivi sisukorda, seejärel pakitakse lahti ainult h5p.json, content/content.json
-     * ja lahtritele viidatud pildid. Piirangud:
-     * - üleslaaditud faili suurus ja lahtipakitavate failide kogumaht ei ületa
-     *   get_max_bytes() väärtust;
-     * - content-kaustas (v.a content.json) on kuni lahtrite arv + 1 faili
-     *   (ülesande enda pilt ja iga lahtri pilt).
+     * The archive is not extracted as a whole: first the file size and the archive
+     * listing are checked, then only h5p.json, content/content.json and the images
+     * referenced by the cells are extracted. Limits:
+     * - the size of the uploaded file and the total size of the extracted files do not exceed
+     *   the value of get_max_bytes();
+     * - the content folder (except content.json) has at most the number of cells + 1 files
+     *   (the image of the task itself and the image of each cell).
      *
-     * @param stored_file $file üleslaaditud .h5p
-     * @param int $cellimagesdraftid lahtripiltide mustandiala itemid
-     * @param context $context vormi kontekst
+     * @param stored_file $file uploaded .h5p
+     * @param int $cellimagesdraftid itemid of the cell images draft area
+     * @param context $context form context
      * @return array [int $numcolumns, string $contentjson, string $instructions]
-     * @throws moodle_exception kui fail pole sobiv H5P.ColumnConnector või ületab piiranguid
+     * @throws moodle_exception if the file is not a valid H5P.ColumnConnector or exceeds the limits
      */
     public static function import_stored_file($file, $cellimagesdraftid, $context) {
         global $CFG, $USER;
@@ -259,7 +259,7 @@ class qtype_columnconnector_h5p_importer {
             throw new moodle_exception('h5pimporterror', 'qtype_columnconnector');
         }
 
-        // Arhiivi sisukord: failinimi => lahtipakitud suurus.
+        // Archive listing: file name => extracted size.
         $list = $packer->list_files($zippath);
         if (!is_array($list)) {
             throw new moodle_exception('h5pimporterror', 'qtype_columnconnector');
@@ -297,7 +297,7 @@ class qtype_columnconnector_h5p_importer {
 
         [$numcolumns, $model, $imagerefs] = self::convert($content);
 
-        // Failide arvu piirang: ülesande enda pilt + iga lahtri pilt.
+        // Limit on the number of files: the image of the task itself + the image of each cell.
         $numcells = 0;
         foreach ($model['columns'] as $column) {
             $numcells += count($column['cells']);
@@ -313,7 +313,7 @@ class qtype_columnconnector_h5p_importer {
             throw new moodle_exception('h5pimporttoomanyfiles', 'qtype_columnconnector', '', $maxfiles);
         }
 
-        // Paki lahti ainult viidatud pildid, kui nende kogumaht mahub piirangusse.
+        // Extract only the referenced images, if their total size fits within the limit.
         $onlyfiles = [];
         foreach ($imagerefs as $ref) {
             $path = self::normalise_package_path($ref['path']);
@@ -330,8 +330,8 @@ class qtype_columnconnector_h5p_importer {
             self::extract_files($packer, $zippath, $tmpdir, array_keys($onlyfiles), $maxbytes);
         }
 
-        // Juhis õppijale: 2.0 tipptasandil, 1.3 behaviour-grupis. See tuuakse
-        // Moodle'i küsimuse tekstiks (vt vormi definition_after_data).
+        // Instructions for the learner: at the top level in 2.0, in the behaviour group in 1.3. They are
+        // brought into the Moodle question text (see definition_after_data of the form).
         $instructions = '';
         if (isset($content['instructions']) && is_string($content['instructions'])) {
             $instructions = $content['instructions'];
@@ -342,7 +342,7 @@ class qtype_columnconnector_h5p_importer {
             $instructions = $content['behaviour']['instructions'];
         }
 
-        // Salvesta failipildid lahtripiltide mustandialasse ja sea cell.image.
+        // Save the image files into the cell images draft area and set cell.image.
         if ($imagerefs) {
             $fs = get_file_storage();
             $usercontext = context_user::instance($USER->id);
@@ -355,7 +355,7 @@ class qtype_columnconnector_h5p_importer {
                 if ($filename === '' || !file_mimetype_in_typegroup(mimeinfo('type', $filename), 'web_image')) {
                     continue;
                 }
-                // Väldi nimekonflikte mustandialas.
+                // Avoid name conflicts in the draft area.
                 if ($fs->file_exists($usercontext->id, 'user', 'draft', $cellimagesdraftid, '/', $filename)) {
                     $filename = uniqid() . '_' . $filename;
                 }
@@ -376,17 +376,17 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Paki arhiivist lahti ainult antud failid ja kontrolli tegelikku kogumahtu.
+     * Extract only the given files from the archive and check the actual total size.
      *
-     * Arhiivi sisukorras olevad suurused võivad olla valed, seetõttu kontrollitakse
-     * pärast lahtipakkimist kogu ajutise kausta tegelikku mahtu.
+     * The sizes in the archive listing may be wrong, therefore the actual size of the whole
+     * temporary folder is checked after extraction.
      *
      * @param file_packer $packer
-     * @param string $zippath arhiivi tee
-     * @param string $targetdir sihtkaust
-     * @param array $onlyfiles lahtipakitavad failid
-     * @param int $maxbytes lubatud kogumaht
-     * @throws moodle_exception kui lahtipakkimine ebaõnnestub või maht ületab piirangu
+     * @param string $zippath archive path
+     * @param string $targetdir target folder
+     * @param array $onlyfiles files to extract
+     * @param int $maxbytes allowed total size
+     * @throws moodle_exception if extraction fails or the size exceeds the limit
      */
     protected static function extract_files($packer, $zippath, $targetdir, array $onlyfiles, $maxbytes) {
         if ($packer->extract_to_pathname($zippath, $targetdir, $onlyfiles, null, true) !== true) {
@@ -405,13 +405,13 @@ class qtype_columnconnector_h5p_importer {
     }
 
     /**
-     * Leia H5P paketis viidatud fail, lubades ainult faile paketi content-kausta sees.
+     * Find a file referenced in the H5P package, allowing only files inside the content folder of the package.
      *
-     * Kaitseb teede eest nagu "../../config.php" ja absoluutsete teede eest.
+     * Protects against paths like "../../config.php" and against absolute paths.
      *
-     * @param string $basedir lahtipakitud paketi content-kaust
-     * @param string $relpath content.json-is olev suhteline tee
-     * @return string|null faili absoluutne tee või null, kui fail pole lubatud
+     * @param string $basedir content folder of the extracted package
+     * @param string $relpath relative path in content.json
+     * @return string|null absolute path of the file or null if the file is not allowed
      */
     public static function resolve_package_file($basedir, $relpath) {
         $base = realpath($basedir);

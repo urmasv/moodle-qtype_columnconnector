@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector taastamise tugi.
+ * Restore support for columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -28,11 +28,11 @@ global $CFG;
 require_once($CFG->dirroot . '/question/type/columnconnector/questiontype.php');
 
 /**
- * Taastab columnconnector küsimuse tüübispetsiifilised andmed.
+ * Restores the type-specific data of a columnconnector question.
  */
 class restore_qtype_columnconnector_plugin extends restore_qtype_plugin {
     /**
-     * Kirjelda taastatavad rajad.
+     * Describe the paths to restore.
      *
      * @return restore_path_element[]
      */
@@ -45,10 +45,10 @@ class restore_qtype_columnconnector_plugin extends restore_qtype_plugin {
     }
 
     /**
-     * Töötle columnconnector kirje taastamisel.
+     * Process a columnconnector record during restore.
      *
-     * Versiooni 1.1 varundustes võib olla eraldi väli "instructions". Kui küsimuse
-     * tekst on tühi, tõstetakse juhis küsimuse tekstiks (nagu uuendusskriptis).
+     * Version 1.1 backups may contain a separate field "instructions". If the question
+     * text is empty, the instructions are moved into the question text (as in the upgrade script).
      *
      * @param array $data
      */
@@ -76,7 +76,7 @@ class restore_qtype_columnconnector_plugin extends restore_qtype_plugin {
         }
         unset($data->instructions, $data->instructionsformat);
 
-        // Vanemates varundustes puuduvad lahtrite id-d (sama teisendus, mis uuendusskriptis).
+        // Cell ids are missing in older backups (the same conversion as in the upgrade script).
         $data->content = qtype_columnconnector::add_missing_cell_ids($data->content ?? null);
 
         $newitemid = $DB->insert_record('qtype_columnconnector', $data);
@@ -84,12 +84,12 @@ class restore_qtype_columnconnector_plugin extends restore_qtype_plugin {
     }
 
     /**
-     * Teisenda varunduse andmed küsimuse andmestruktuuriks identiteedi võrdluse jaoks.
+     * Convert the backup data into the question data structure for the identity comparison.
      *
-     * Moodle võrdleb taastamisel varunduse andmeid olemasolevate küsimustega, et vältida
-     * duplikaate. Vanemate (1.1) varunduste andmed viiakse samale kujule, mille
-     * process_columnconnector() ja uuendusskript andmebaasi salvestavad: lahtrid saavad
-     * id-d ja tühja küsimuse teksti asemele tuleb juhis.
+     * On restore, Moodle compares the backup data with the existing questions to avoid
+     * duplicates. The data of older (1.1) backups is brought into the same form that
+     * process_columnconnector() and the upgrade script save to the database: the cells get
+     * ids and the instructions replace an empty question text.
      *
      * @param array $backupdata
      * @return stdClass
@@ -115,12 +115,12 @@ class restore_qtype_columnconnector_plugin extends restore_qtype_plugin {
     }
 
     /**
-     * Eemalda identiteedi räsist väljad, mis ei kuulu küsimuse sisulisse definitsiooni.
+     * Remove from the identity hash the fields that are not part of the question definition.
      *
-     * Lisaks tuuma välistustele eemaldatakse sisu-JSON-ist lahtrite id-d: need on
-     * küsimusepõhised tehnilised tunnused (uued lahtrid saavad juhusliku id). Ilma selleta
-     * oleksid kaks muidu identset küsimust taastamisel erinevad ja vana varunduse sisu ei
-     * vastaks uuendatud küsimusele.
+     * In addition to the core exclusions, the cell ids are removed from the content JSON: they are
+     * technical identifiers specific to a question (new cells get a random id). Without this,
+     * two otherwise identical questions would differ on restore and the content of an old backup would not
+     * match the upgraded question.
      *
      * @param stdClass $questiondata
      * @param array $excludefields
@@ -129,7 +129,7 @@ class restore_qtype_columnconnector_plugin extends restore_qtype_plugin {
     public static function remove_excluded_question_data(stdClass $questiondata, array $excludefields = []): stdClass {
         $questiondata = parent::remove_excluded_question_data($questiondata, $excludefields);
         if (isset($questiondata->options) && is_object($questiondata->options) && isset($questiondata->options->content)) {
-            // Räsi arvutatakse koopiast, kuid options on jagatud objekt: muuda selle koopiat.
+            // The hash is calculated from a copy, but options is a shared object: change a copy of it.
             $questiondata->options = clone $questiondata->options;
             $questiondata->options->content = qtype_columnconnector::strip_cell_ids($questiondata->options->content);
         }
@@ -137,10 +137,10 @@ class restore_qtype_columnconnector_plugin extends restore_qtype_plugin {
     }
 
     /**
-     * Väljad, mis jäetakse identiteedi räsist välja.
+     * Fields excluded from the identity hash.
      *
-     * Väljad id ja questionid välistab tuum ise. Versiooni 1.1 varundustes olevaid
-     * juhise välju küsimuse andmetes enam pole, seega jäetakse need võrdlusest välja.
+     * The fields id and questionid are excluded by core. The instructions fields of version 1.1
+     * backups are no longer in the question data, so they are excluded from the comparison.
      *
      * @return array
      */

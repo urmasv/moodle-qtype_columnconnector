@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Privaatsuse pakkuja qtype_columnconnector jaoks.
+ * Privacy provider for qtype_columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -28,14 +28,14 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\writer;
 
 /**
- * Küsimusetüüp salvestab ainult kasutaja eelistuse (uue küsimuse vaikimisi hinne),
- * mille paneb paika question_type::save_defaults_for_new_questions().
+ * The question type stores only a user preference (the default mark of a new question),
+ * which is set by question_type::save_defaults_for_new_questions().
  */
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\user_preference_provider {
     /**
-     * Kirjelda salvestatavaid isikuandmeid.
+     * Describe the personal data that is stored.
      *
      * @param collection $collection
      * @return collection
@@ -46,7 +46,7 @@ class provider implements
     }
 
     /**
-     * Ekspordi kasutaja eelistused.
+     * Export the user preferences.
      *
      * @param int $userid
      */

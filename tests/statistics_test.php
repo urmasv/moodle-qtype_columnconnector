@@ -26,7 +26,7 @@ global $CFG;
 require_once($CFG->dirroot . '/question/engine/lib.php');
 
 /**
- * Vastuste statistika (vastuste analüüs) testid päris katsetega.
+ * Tests of the response statistics (response analysis) with real attempts.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -36,9 +36,9 @@ require_once($CFG->dirroot . '/question/engine/lib.php');
 #[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector_question::class)]
 final class statistics_test extends \advanced_testcase {
     /**
-     * Vastus JSON-kujul.
+     * Response in JSON form.
      *
-     * @param array ...$connections [lähtetulp, lähterida, sihttulp, sihtrida]
+     * @param array ...$connections [source column, source row, target column, target row]
      * @return array
      */
     protected function answer(array ...$connections): array {
@@ -50,7 +50,7 @@ final class statistics_test extends \advanced_testcase {
     }
 
     /**
-     * Vastuste analüüs loeb nii ühendatud kui ka ühendamata lahtripaare.
+     * The response analysis counts both connected and unconnected cell pairs.
      */
     public function test_response_analysis_counts_connected_and_unconnected_pairs(): void {
         $this->resetAfterTest();
@@ -65,7 +65,7 @@ final class statistics_test extends \advanced_testcase {
         $created = $questiongenerator->create_question('columnconnector', 'twocolumn', ['category' => $cat->id]);
         $questiondata = question_bank::load_question_data($created->id);
 
-        // Kolm katset: kõik õige, üks õige ja üks vale, vastuseta.
+        // Three attempts: all correct, one correct and one incorrect, no response.
         $responses = [
             $this->answer([0, 0, 1, 0], [0, 1, 1, 1]),
             $this->answer([0, 0, 1, 0], [0, 1, 1, 0]),
@@ -85,7 +85,7 @@ final class statistics_test extends \advanced_testcase {
             $qubaids[] = $quba->get_id();
         }
 
-        // Sama qubaid-tingimuse objekti kasutatakse ka vahemälu lugemisel (selle räsi sõltub olekust).
+        // The same qubaid condition object is also used when reading the cache (its hash depends on the state).
         $qubaidcondition = new \qubaid_list($qubaids);
         $analyser = new analyser($questiondata);
         $analysis = $analyser->calculate($qubaidcondition);
@@ -99,14 +99,14 @@ final class statistics_test extends \advanced_testcase {
             }
         }
 
-        // Neli lahtripaari, igaühel klassid ühendatud / ühendamata / vastus puudub.
+        // Four cell pairs, each with the classes connected / not connected / no response.
         $this->assertCount(4, $counts);
         $this->assertEquals(['connected' => 2, 'notconnected' => 0, '' => 1], $counts['0:0-1:0']);
         $this->assertEquals(['connected' => 1, 'notconnected' => 1, '' => 1], $counts['0:1-1:1']);
         $this->assertEquals(['connected' => 1, 'notconnected' => 1, '' => 1], $counts['0:1-1:0']);
         $this->assertEquals(['connected' => 0, 'notconnected' => 2, '' => 1], $counts['0:0-1:1']);
 
-        // Analüüs salvestatakse ja laaditakse vahemälust samade arvudega.
+        // The analysis is saved and loaded from the cache with the same numbers.
         $cached = (new analyser($questiondata))->load_cached($qubaidcondition, \question_attempt::LAST_TRY);
         $this->assertNotFalse($cached);
         $rows = $cached->get_analysis_for_subpart(1, '0:0-1:1')->get_response_class('notconnected')

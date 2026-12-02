@@ -28,7 +28,7 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
 require_once($CFG->dirroot . '/question/type/columnconnector/questiontype.php');
 
 /**
- * columnconnector küsimusetüübi klassi testid.
+ * Tests for the columnconnector question type class.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -37,17 +37,17 @@ require_once($CFG->dirroot . '/question/type/columnconnector/questiontype.php');
 #[\PHPUnit\Framework\Attributes\CoversClass(\qtype_columnconnector::class)]
 final class question_type_test extends \advanced_testcase {
     /**
-     * Loo testküsimus küsimustepanka.
+     * Create a test question in the question bank.
      *
-     * @param array $overrides vormiandmete ülekirjutused
-     * @return \stdClass küsimuse andmed (question_bank::load_question_data)
+     * @param array $overrides overrides of the form data
+     * @return \stdClass question data (question_bank::load_question_data)
      */
     protected function create_question(array $overrides = []): \stdClass {
         $this->resetAfterTest();
         $this->setAdminUser();
         $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
         $course = $this->getDataGenerator()->create_course();
-        // Testi mooduli kontekst sobib küsimustele nii Moodle 4.x kui ka 5.x-is.
+        // A module context in the test is suitable for questions in both Moodle 4.x and 5.x.
         $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
         $cat = $generator->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         $question = $generator->create_question('columnconnector', 'twocolumn', ['category' => $cat->id] + $overrides);
@@ -55,7 +55,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Parsi XML (Moodle 5.1+ core\xml_parser, varasemates xmlize()).
+     * Parse XML (core\xml_parser in Moodle 5.1+, xmlize() in earlier versions).
      *
      * @param string $xml
      * @return array
@@ -70,7 +70,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Põhiomadused.
+     * Basic properties.
      */
     public function test_basic_properties(): void {
         $qtype = question_bank::get_qtype('columnconnector');
@@ -80,7 +80,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Salvestamine ja laadimine.
+     * Saving and loading.
      */
     public function test_save_and_load(): void {
         $data = $this->create_question();
@@ -93,14 +93,14 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Salvestamisel puhastatakse lahtri HTML, pildi-URL ja vigased ühendused.
+     * On save, the cell HTML, the image URL and invalid connections are cleaned.
      */
     public function test_save_cleans_content(): void {
         $content = [
             'columns' => [
                 ['title' => '<b>A</b>', 'cells' => [
-                    ['text' => '<p onclick="alert(1)">Üks<script>alert(2)</script></p>', 'imageurl' => 'javascript:alert(3)'],
-                    ['text' => '<p>Kaks</p>', 'imageurl' => 'https://example.com/a.png'],
+                    ['text' => '<p onclick="alert(1)">One<script>alert(2)</script></p>', 'imageurl' => 'javascript:alert(3)'],
+                    ['text' => '<p>Two</p>', 'imageurl' => 'https://example.com/a.png'],
                 ]],
                 ['title' => 'B', 'cells' => [
                     ['text' => '<p>1</p>'],
@@ -119,7 +119,7 @@ final class question_type_test extends \advanced_testcase {
         $cell = $saved['columns'][0]['cells'][0];
         $this->assertStringNotContainsString('script', $cell['text']);
         $this->assertStringNotContainsString('onclick', $cell['text']);
-        $this->assertStringContainsString('Üks', $cell['text']);
+        $this->assertStringContainsString('One', $cell['text']);
         $this->assertSame('', $cell['imageurl']);
         $this->assertSame('https://example.com/a.png', $saved['columns'][0]['cells'][1]['imageurl']);
         $this->assertSame('A', $saved['columns'][0]['title']);
@@ -130,7 +130,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Statistika võimalikud vastused: iga naaberlahtrite paar on osa.
+     * Possible responses for the statistics: every pair of neighbouring cells is a part.
      */
     public function test_get_possible_responses(): void {
         $data = $this->create_question();
@@ -139,19 +139,19 @@ final class question_type_test extends \advanced_testcase {
         $connected = fn($a) => get_string('statsconnected', 'qtype_columnconnector', $a);
         $notconnected = fn($a) => get_string('statsnotconnected', 'qtype_columnconnector', $a);
         $this->assertEquals([
-            'connected' => new question_possible_response($connected('Üks – 1'), 0.5),
-            'notconnected' => new question_possible_response($notconnected('Üks – 1'), 0),
+            'connected' => new question_possible_response($connected('One – 1'), 0.5),
+            'notconnected' => new question_possible_response($notconnected('One – 1'), 0),
             null => question_possible_response::no_response(),
         ], $responses['0:0-1:0']);
         $this->assertEquals([
-            'connected' => new question_possible_response($connected('Üks – 2'), -0.5),
-            'notconnected' => new question_possible_response($notconnected('Üks – 2'), 0),
+            'connected' => new question_possible_response($connected('One – 2'), -0.5),
+            'notconnected' => new question_possible_response($notconnected('One – 2'), 0),
             null => question_possible_response::no_response(),
         ], $responses['0:0-1:1']);
     }
 
     /**
-     * Uue küsimuse lahtrid saavad juhuslikud id-d; olemasolevad id-d säilivad.
+     * The cells of a new question get random ids; existing ids are kept.
      */
     public function test_cell_ids_assigned_and_preserved(): void {
         $data = $this->create_question();
@@ -165,7 +165,7 @@ final class question_type_test extends \advanced_testcase {
         }
         $this->assertCount(4, array_unique($ids));
 
-        // Toimetaja saadab teisaldatud lahtrid koos id-ga; uus lahter on id-ta.
+        // The editor sends moved cells with their id; a new cell has no id.
         $original = array_column($content['columns'][0]['cells'], 'id');
         $content['columns'][0]['cells'] = array_reverse($content['columns'][0]['cells']);
         $content['columns'][0]['cells'][] = ['id' => '', 'text' => 'Kolm'];
@@ -180,7 +180,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Vanale sisule lisatakse id-d sisu põhjal: deterministlikult ja sisu järgi eristatavalt.
+     * Ids are added to old content based on the content: deterministically and distinguishable by content.
      */
     public function test_add_missing_cell_ids(): void {
         $this->resetAfterTest();
@@ -197,16 +197,16 @@ final class question_type_test extends \advanced_testcase {
         $ids = array_column($decoded['columns'][0]['cells'], 'id');
         $this->assertMatchesRegularExpression('/^h[0-9a-f]{16}$/', $ids[0]);
         $this->assertNotEquals($ids[0], $ids[1]);
-        // Sama sisuga lahter samas tulbas saab järjekorranumbri.
+        // A cell with the same content in the same column gets a sequence number.
         $this->assertEquals($ids[0] . '-2', $ids[2]);
-        // Sama sisu teises tulbas annab sama id (id on unikaalne tulba piires).
+        // The same content in another column gives the same id (the id is unique within a column).
         $this->assertEquals($ids[0], $decoded['columns'][1]['cells'][0]['id']);
         $this->assertSame($first, \qtype_columnconnector::add_missing_cell_ids($first));
         $this->assertSame('not json', \qtype_columnconnector::add_missing_cell_ids('not json'));
     }
 
     /**
-     * Korrektse kujuga, kuid samas tulbas korduvad või vigase kujuga id-d parandatakse.
+     * Well-formed ids that are duplicated within a column and malformed ids are fixed.
      */
     public function test_add_missing_cell_ids_fixes_duplicates(): void {
         $this->resetAfterTest();
@@ -231,16 +231,16 @@ final class question_type_test extends \advanced_testcase {
         $this->assertCount(3, array_unique($ids));
         $this->assertMatchesRegularExpression('/^h[0-9a-f]{16}$/', $ids[1]);
         $this->assertMatchesRegularExpression('/^h[0-9a-f]{16}$/', $ids[2]);
-        // Teises tulbas sama id on lubatud (unikaalsus tulba piires); vigase kujuga id puhastatakse
-        // samamoodi nagu tavalisel salvestamisel (clean_cell_id).
+        // The same id in another column is allowed (unique within a column); a malformed id is cleaned
+        // in the same way as on a normal save (clean_cell_id).
         $this->assertEquals('nabc', $columns[1]['cells'][0]['id']);
         $this->assertEquals('nx', $columns[1]['cells'][1]['id']);
-        // Parandatud sisu enam ei muudeta.
+        // Fixed content is not changed any more.
         $this->assertSame($fixed, \qtype_columnconnector::add_missing_cell_ids($fixed));
     }
 
     /**
-     * Ehita küsimuse definitsioon antud sisuga (hindamise võrdluseks).
+     * Build a question definition with the given content (for the regrade comparison).
      *
      * @param string $contentjson
      * @return \qtype_columnconnector_question
@@ -254,7 +254,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Uuendusskripti stsenaarium: eraldi teisendatud vanad versioonid [A, B] ja [B, A].
+     * Upgrade script scenario: old versions [A, B] and [B, A] converted separately.
      */
     public function test_regrade_after_migration_detects_reorder(): void {
         $this->resetAfterTest();
@@ -265,7 +265,7 @@ final class question_type_test extends \advanced_testcase {
             ],
             'answerkey' => [['from' => ['col' => 0, 'row' => 0], 'to' => ['col' => 1, 'row' => 0]]],
         ]);
-        // Kumbki versioon teisendatakse eraldi, nagu uuendusskript seda teeb.
+        // Each version is converted separately, as the upgrade script does.
         $v1 = $this->make_question_with_content(\qtype_columnconnector::add_missing_cell_ids($legacy(['A', 'B'])));
         $v2 = $this->make_question_with_content(\qtype_columnconnector::add_missing_cell_ids($legacy(['B', 'A'])));
         $v3 = $this->make_question_with_content(\qtype_columnconnector::add_missing_cell_ids($legacy(['A', 'B'])));
@@ -278,7 +278,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Varasema 1.2.1 asukohapõhised id-d (c0r0, c0r1) ei luba ümberjärjestatud versiooni ümberhindamist.
+     * Position-based ids of the earlier 1.2.1 (c0r0, c0r1) do not allow regrading a reordered version.
      */
     public function test_regrade_ignores_positional_ids(): void {
         $content = fn(array $texts) => json_encode([
@@ -300,7 +300,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Uued versioonid päris salvestusteega: toimetamine, teisaldamine ja sisu asendamine (H5P-import).
+     * New versions through the real save path: editing, moving and replacing the content (H5P import).
      */
     public function test_regrade_across_saved_versions(): void {
         $data = $this->create_question();
@@ -308,13 +308,13 @@ final class question_type_test extends \advanced_testcase {
         $v1 = question_bank::load_question($data->id);
         $content = json_decode($data->options->content, true);
 
-        // Teksti parandamine, id-d säilivad: ümberhindamine lubatud.
+        // Correcting the text, the ids are kept: regrading allowed.
         $edited = $content;
-        $edited['columns'][0]['cells'][0]['text'] = '<p>Üks (parandatud)</p>';
+        $edited['columns'][0]['cells'][0]['text'] = '<p>One (corrected)</p>';
         $v2 = $generator->update_question($data, null, ['contentjson' => json_encode($edited)]);
         $this->assertNull($v1->validate_can_regrade_with_other_version(question_bank::load_question($v2->id)));
 
-        // Lahtrite teisaldamine toimetajas (id-d liiguvad kaasa): keelatud.
+        // Moving cells in the editor (the ids move along): not allowed.
         $moved = $content;
         $moved['columns'][1]['cells'] = array_reverse($moved['columns'][1]['cells']);
         $v3 = $generator->update_question($data, null, ['contentjson' => json_encode($moved)]);
@@ -323,7 +323,7 @@ final class question_type_test extends \advanced_testcase {
             $v1->validate_can_regrade_with_other_version(question_bank::load_question($v3->id))
         );
 
-        // Sisu asendamine sama mõõdu H5P-impordiga (lahtritel pole id-sid): keelatud.
+        // Replacing the content with an H5P import of the same size (cells have no ids): not allowed.
         $imported = $content;
         foreach ($imported['columns'] as $c => $column) {
             foreach (array_keys($column['cells']) as $r) {
@@ -339,7 +339,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Juhusliku pakkumise skoori ei saa põhjendatult hinnata.
+     * The score of a random guess cannot be estimated reasonably.
      */
     public function test_get_random_guess_score(): void {
         $data = $this->create_question();
@@ -347,7 +347,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Ühine valideerimine: vigased punktid ja tühi vastusevõti.
+     * Shared validation: invalid points and an empty answer key.
      */
     public function test_validate_question_data(): void {
         $this->resetAfterTest();
@@ -362,7 +362,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Vigase hindamisseadistusega XML-import lükatakse veateatega tagasi.
+     * XML import with invalid grading settings is rejected with an error message.
      */
     public function test_xml_import_rejects_invalid_scoring(): void {
         global $DB;
@@ -380,8 +380,8 @@ final class question_type_test extends \advanced_testcase {
         ]);
         $xml = fn($points, $content) => '<?xml version="1.0" encoding="UTF-8"?><quiz>
   <question type="columnconnector">
-    <name><text>Vigane</text></name>
-    <questiontext format="html"><text>Ühenda</text></questiontext>
+    <name><text>Broken question</text></name>
+    <questiontext format="html"><text>Connect</text></questiontext>
     <numcolumns>2</numcolumns>
     <correctpoints>' . $points[0] . '</correctpoints>
     <incorrectpoints>' . $points[1] . '</incorrectpoints>
@@ -390,11 +390,11 @@ final class question_type_test extends \advanced_testcase {
   </question></quiz>';
 
         $cases = [
-            'vale ühendus annab punkte' => $xml([1, 1], $content),
-            'õige ühendus 0 punkti' => $xml([0, -1], $content),
-            'vastusevõti tühi pärast puhastamist' => $xml([1, -1], str_replace('"row":0}}', '"row":7}}', $content)),
-            // 9 täidetud tulpa: varem piirati vaikselt 7-ni ja kaks tulpa kadusid veateateta.
-            'tulpade arv väljaspool lubatud vahemikku' => str_replace(
+            'incorrect connection gives points' => $xml([1, 1], $content),
+            'correct connection 0 points' => $xml([0, -1], $content),
+            'answer key empty after cleaning' => $xml([1, -1], str_replace('"row":0}}', '"row":7}}', $content)),
+            // 9 filled columns: previously silently clamped to 7 and two columns were lost without an error.
+            'number of columns outside the allowed range' => str_replace(
                 '<numcolumns>2</numcolumns>',
                 '<numcolumns>9</numcolumns>',
                 $xml([1, -1], json_encode([
@@ -421,13 +421,13 @@ final class question_type_test extends \advanced_testcase {
             $ok = $qformat->importpreprocess() && $qformat->importprocess();
             $output = ob_get_clean();
             $this->assertFalse($ok, $name);
-            $this->assertStringContainsString('Vigane', $output, $name);
+            $this->assertStringContainsString('Broken question', $output, $name);
             $this->assertEquals($before, $DB->count_records('question', ['qtype' => 'columnconnector']), $name);
         }
     }
 
     /**
-     * Moodle XML eksport ja import säilitavad sisu.
+     * Moodle XML export and import keep the content.
      */
     public function test_xml_round_trip(): void {
         $data = $this->create_question();
@@ -445,7 +445,7 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
-     * Varasemate versioonide juhis imporditakse küsimuse tekstiks, kui see on tühi.
+     * Instructions of earlier versions are imported as the question text if it is empty.
      */
     public function test_xml_import_legacy_instructions(): void {
         $xml = '<question type="columnconnector">
@@ -454,18 +454,18 @@ final class question_type_test extends \advanced_testcase {
     <generalfeedback format="html"><text></text></generalfeedback>
     <numcolumns>2</numcolumns>
     <instructionsformat>1</instructionsformat>
-    <instructions><text><![CDATA[<p>Ühenda paarid.</p>]]></text></instructions>
+    <instructions><text><![CDATA[<p>Connect the pairs.</p>]]></text></instructions>
     <content><text><![CDATA[{"columns":[],"answerkey":[]}]]></text></content>
   </question>';
         $importer = new qformat_xml();
         $parsed = $this->parse_xml($xml);
         $qo = $importer->try_importing_using_qtypes($parsed['question'], null, null, 'columnconnector');
-        $this->assertEquals('<p>Ühenda paarid.</p>', $qo->questiontext);
+        $this->assertEquals('<p>Connect the pairs.</p>', $qo->questiontext);
         $this->assertEquals(FORMAT_HTML, $qo->questiontextformat);
     }
 
     /**
-     * Imporditud vastusevõtmest jäetakse välja ühendused puuduvate lahtriteni.
+     * Connections to missing cells are dropped from the imported answer key.
      */
     public function test_import_prunes_invalid_rows(): void {
         $content = [
@@ -478,7 +478,7 @@ final class question_type_test extends \advanced_testcase {
                 ['from' => ['col' => 0, 'row' => 1], 'to' => ['col' => 1, 'row' => 3]],
             ],
         ];
-        // Impordil tuleb sisu väljal 'content', mitte 'contentjson'.
+        // On import the content comes in the field 'content', not 'contentjson'.
         $data = $this->create_question(['contentjson' => '', 'content' => json_encode($content)]);
         $saved = json_decode($data->options->content, true);
         $this->assertCount(1, $saved['answerkey']);

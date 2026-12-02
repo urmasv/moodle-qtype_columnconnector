@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector uuendusskript.
+ * Upgrade script for columnconnector.
  *
  * @package    qtype_columnconnector
  * @copyright  2026 Urmas Vessin
@@ -23,9 +23,9 @@
  */
 
 /**
- * Uuenda qtype_columnconnector andmebaasi skeem.
+ * Upgrade the qtype_columnconnector database schema.
  *
- * @param int $oldversion varasem paigaldatud versioon
+ * @param int $oldversion previously installed version
  * @return bool
  */
 function xmldb_qtype_columnconnector_upgrade($oldversion) {
@@ -35,7 +35,7 @@ function xmldb_qtype_columnconnector_upgrade($oldversion) {
     if ($oldversion < 2026061500) {
         $table = new xmldb_table('qtype_columnconnector');
 
-        // Kirjelda kõik oodatavad veerud (nimi => [tüüp, pikkus, notnull, vaikeväärtus, eelnev]).
+        // Describe all expected columns (name => [type, length, notnull, default, previous]).
         $fielddefs = [
             ['id', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, null, null, true],
             ['questionid', XMLDB_TYPE_INTEGER, '10', XMLDB_NOTNULL, null, 'id', false],
@@ -53,7 +53,7 @@ function xmldb_qtype_columnconnector_upgrade($oldversion) {
         ];
 
         if (!$dbman->table_exists($table)) {
-            // Tabelit pole (nt varasem paigaldus jättis selle loomata) — loo täielikult.
+            // The table is missing (e.g. an earlier installation did not create it) — create it in full.
             foreach ($fielddefs as $d) {
                 [$name, $type, $length, $notnull, $default, $previous, $sequence] = $d;
                 $table->add_field(
@@ -70,7 +70,7 @@ function xmldb_qtype_columnconnector_upgrade($oldversion) {
             $table->add_key('questionid', XMLDB_KEY_FOREIGN_UNIQUE, ['questionid'], 'question', ['id']);
             $dbman->create_table($table);
         } else {
-            // Tabel on olemas — taga, et iga veerg eksisteerib (parandab skeemitriivi).
+            // The table exists — make sure every column exists (fixes schema drift).
             foreach ($fielddefs as $d) {
                 [$name, $type, $length, $notnull, $default, $previous, $sequence] = $d;
                 if ($name === 'id') {
@@ -96,7 +96,7 @@ function xmldb_qtype_columnconnector_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026061700) {
-        // Lisa veerg 'showmissing' (puuduvate ühenduste kuvamine), kui puudub.
+        // Add the column 'showmissing' (display of missing connections), if missing.
         $table = new xmldb_table('qtype_columnconnector');
         $field = new xmldb_field(
             'showmissing',
@@ -115,8 +115,8 @@ function xmldb_qtype_columnconnector_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026102700) {
-        // Eraldi juhise väli eemaldatakse: juhis kuulub küsimuse teksti.
-        // Kui küsimuse tekst on tühi ja juhis mitte, tõstetakse juhis küsimuse tekstiks.
+        // The separate instructions field is removed: the instructions belong in the question text.
+        // If the question text is empty and the instructions are not, the instructions are moved into the question text.
         $table = new xmldb_table('qtype_columnconnector');
         $instructions = new xmldb_field('instructions');
         if ($dbman->table_exists($table) && $dbman->field_exists($table, $instructions)) {
@@ -151,7 +151,7 @@ function xmldb_qtype_columnconnector_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026102701) {
-        // Anna olemasolevate küsimuste lahtritele püsivad id-d (ümberhindamise kontrolli jaoks).
+        // Give the cells of the existing questions persistent ids (for the regrade check).
         require_once($CFG->dirroot . '/question/type/columnconnector/questiontype.php');
         $rs = $DB->get_recordset('qtype_columnconnector', null, 'id', 'id, content');
         foreach ($rs as $record) {

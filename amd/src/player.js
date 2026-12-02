@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * columnconnector interaktiivne mängija: lahtrite ühendamine joontega.
+ * Interactive player for columnconnector: connecting cells with lines.
  *
  * @module     qtype_columnconnector/player
  * @copyright  2026 Urmas Vessin
@@ -26,7 +26,7 @@ define([], function() {
     var NS = 'http://www.w3.org/2000/svg';
 
     /**
-     * Suunast sõltumatu ühenduse võti.
+     * Direction-independent connection key.
      *
      * @param {Object} conn
      * @return {String}
@@ -42,7 +42,7 @@ define([], function() {
     }
 
     /**
-     * Normaliseeri ühendus nii, et from on väiksem positsioon.
+     * Normalise a connection so that from is the smaller position.
      *
      * @param {Object} from
      * @param {Object} to
@@ -56,7 +56,7 @@ define([], function() {
     }
 
     /**
-     * Mängija konstruktor.
+     * Player constructor.
      *
      * @param {Object} config
      */
@@ -75,7 +75,7 @@ define([], function() {
         this.readonly = !!config.readonly;
         this.active = null;
 
-        // Serveri arvutatud olek (õige/vale) iga õppija ühenduse kohta, kui seda tohib näidata.
+        // State computed by the server (correct/incorrect) for each learner connection, if it may be shown.
         this.statusMap = {};
         this.connections = [];
         this.seen = {};
@@ -90,7 +90,7 @@ define([], function() {
     }
 
     /**
-     * Lisa ühendus (kui pole duplikaat ja on naabertulbad).
+     * Add a connection (if it is not a duplicate and the columns are neighbours).
      *
      * @param {Object} from
      * @param {Object} to
@@ -120,7 +120,7 @@ define([], function() {
     };
 
     /**
-     * Eemalda ühendus võtme järgi.
+     * Remove a connection by its key.
      *
      * @param {String} key
      */
@@ -143,7 +143,7 @@ define([], function() {
     };
 
     /**
-     * Ühenduse kirjeldus teadete jaoks.
+     * Description of a connection for announcements.
      *
      * @param {Object} conn
      * @return {String}
@@ -153,7 +153,7 @@ define([], function() {
     };
 
     /**
-     * Lahtri nimi teadete jaoks.
+     * Name of a cell for announcements.
      *
      * @param {Object} pos
      * @return {String}
@@ -167,7 +167,7 @@ define([], function() {
     };
 
     /**
-     * Asenda keelestringis {$a}.
+     * Replace {$a} in a language string.
      *
      * @param {String} template
      * @param {String} value
@@ -178,13 +178,13 @@ define([], function() {
     };
 
     /**
-     * Seo sündmused.
+     * Bind the events.
      */
     Player.prototype.bind = function() {
         var self = this;
 
         if (!this.readonly) {
-            // Lahtri valimine käib eraldi nupuga; lahtri sisus olevad lingid toimivad iseseisvalt.
+            // A cell is selected with a separate button; links in the cell content work independently.
             this.container.querySelectorAll('.cc-cell-select').forEach(function(button) {
                 button.addEventListener('click', function() {
                     self.onCellClick(button.closest('.cc-cell'));
@@ -205,7 +205,7 @@ define([], function() {
                 });
             }
 
-            // Escape tühistab lahtri valiku.
+            // Escape cancels the cell selection.
             this.container.addEventListener('keydown', function(e) {
                 if (e.key === 'Escape' && self.active) {
                     self.active = null;
@@ -219,8 +219,8 @@ define([], function() {
             self.redraw();
         });
 
-        // Jälgi tööala laiust: Moodle'i kursusemenüü/plokisahtli klappimine muudab
-        // laiust CSS-paigutusega (ilma window-resize'ita), joonte asukoht peab kaasa liikuma.
+        // Watch the width of the work area: collapsing Moodle's course index/block drawer changes
+        // the width through the CSS layout (without window resize), and the lines must follow.
         if (typeof ResizeObserver !== 'undefined' && this.stage) {
             var observer = new ResizeObserver(function() {
                 if (self.resizeScheduled) {
@@ -241,7 +241,7 @@ define([], function() {
             this.resizeObserver = observer;
         }
 
-        // Eelvaatejoon valitud lahtrist kursorini (nagu H5P-s).
+        // Preview line from the selected cell to the cursor (as in H5P).
         if (!this.readonly && this.stage) {
             this.stage.addEventListener('mousemove', function(e) {
                 if (!self.active) {
@@ -255,7 +255,7 @@ define([], function() {
     };
 
     /**
-     * Lahtri klikk: vali või ühenda.
+     * Cell click: select or connect.
      *
      * @param {Element} cell
      */
@@ -280,7 +280,7 @@ define([], function() {
             return;
         }
 
-        // Juba ühendatud paari uuesti valimine eemaldab ühenduse (klaviatuuriga kasutatav).
+        // Selecting an already connected pair again removes the connection (usable with the keyboard).
         var key = connKey(makeConnection(this.active, pos));
         var from = this.active;
         this.active = null;
@@ -294,7 +294,7 @@ define([], function() {
     };
 
     /**
-     * Vali lahter ja tõsta esile kehtivad sihtmärgid.
+     * Select a cell and highlight the valid targets.
      *
      * @param {Object} pos
      */
@@ -317,7 +317,7 @@ define([], function() {
     };
 
     /**
-     * Eemalda kõik valikuklassid.
+     * Remove all selection classes.
      */
     Player.prototype.clearSelection = function() {
         this.previewPoint = null;
@@ -329,7 +329,7 @@ define([], function() {
     };
 
     /**
-     * Sea lahtri valikunupu olek.
+     * Set the state of the cell selection button.
      *
      * @param {Element} cell
      * @param {Boolean} pressed
@@ -342,7 +342,7 @@ define([], function() {
     };
 
     /**
-     * Kirjuta praegused ühendused peidetud väljale.
+     * Write the current connections to the hidden field.
      */
     Player.prototype.sync = function() {
         if (this.input) {
@@ -351,7 +351,7 @@ define([], function() {
     };
 
     /**
-     * Joonista kõik jooned uuesti.
+     * Redraw all lines.
      */
     Player.prototype.redraw = function() {
         if (!this.svg || !this.stage) {
@@ -375,7 +375,7 @@ define([], function() {
             }
         });
 
-        // Puuduvad õiged ühendused (server saadab need ainult siis, kui õiget vastust tohib näidata).
+        // Missing correct connections (the server sends them only if the right answer may be shown).
         (this.config.missing || []).forEach(function(item) {
             var conn = makeConnection(item.from, item.to);
             if (!self.seen[connKey(conn)]) {
@@ -383,7 +383,7 @@ define([], function() {
             }
         });
 
-        // Eelvaatejoon valitud lahtrist kursorini.
+        // Preview line from the selected cell to the cursor.
         if (!this.readonly && this.active && this.previewPoint) {
             var start = this.edgePointTowardPoint(this.active, this.previewPoint);
             if (start) {
@@ -396,7 +396,7 @@ define([], function() {
     };
 
     /**
-     * Lahtri serva ankurpunkt antud koordinaadi suunas.
+     * Anchor point on the cell edge in the direction of the given coordinate.
      *
      * @param {Object} pos
      * @param {Object} point
@@ -418,7 +418,7 @@ define([], function() {
     };
 
     /**
-     * Joonista üks joon.
+     * Draw one line.
      *
      * @param {Object} conn
      * @param {String} className
@@ -448,10 +448,10 @@ define([], function() {
     };
 
     /**
-     * Joonista tagasiside-ikoon (✓ õige, × vale) joone keskele (nagu H5P-s).
+     * Draw the feedback icon (✓ correct, × incorrect) in the middle of the line (as in H5P).
      *
      * @param {Object} conn
-     * @param {String} status 'correct' või 'incorrect'
+     * @param {String} status 'correct' or 'incorrect'
      */
     Player.prototype.drawFeedbackIcon = function(conn, status) {
         var start = this.edgePoint(conn.from, conn.to);
@@ -483,7 +483,7 @@ define([], function() {
     };
 
     /**
-     * Joone keskpunkt (t=0.5) — sirge korral keskmine, kaardus korral Bézier' keskpunkt.
+     * Midpoint of the line (t=0.5) — the average for a straight line, the Bézier midpoint for a curved one.
      *
      * @param {Object} start
      * @param {Object} end
@@ -504,7 +504,7 @@ define([], function() {
             c1 = {x: start.x + (end.x > start.x ? dx : -dx), y: start.y};
             c2 = {x: end.x + (end.x > start.x ? -dx : dx), y: end.y};
         }
-        // Kuupbézier' punkt t=0.5: (P0 + 3P1 + 3P2 + P3) / 8.
+        // Point of a cubic Bézier at t=0.5: (P0 + 3P1 + 3P2 + P3) / 8.
         return {
             x: (start.x + 3 * c1.x + 3 * c2.x + end.x) / 8,
             y: (start.y + 3 * c1.y + 3 * c2.y + end.y) / 8
@@ -512,7 +512,7 @@ define([], function() {
     };
 
     /**
-     * Leia lahtri serva ankurpunkt teise lahtri suunas.
+     * Find the anchor point on the cell edge in the direction of another cell.
      *
      * @param {Object} pos
      * @param {Object} other
@@ -545,7 +545,7 @@ define([], function() {
     };
 
     /**
-     * Joone d-atribuut (sirge või kaardus).
+     * The d attribute of the line (straight or curved).
      *
      * @param {Object} start
      * @param {Object} end
@@ -579,7 +579,7 @@ define([], function() {
     };
 
     /**
-     * Teata sõeluuringu lugejale.
+     * Announce to the screen reader.
      *
      * @param {String} message
      */
@@ -591,12 +591,12 @@ define([], function() {
 
     return {
         /**
-         * Käivita mängija.
+         * Start the player.
          *
-         * @param {String} containerId konteineri id; seaded on selle data-config atribuudis
+         * @param {String} containerId container id; the settings are in its data-config attribute
          */
         init: function(containerId) {
-            // Oota, et paigutus oleks valmis, enne joonte joonistamist.
+            // Wait until the layout is ready before drawing the lines.
             var start = function() {
                 var container = document.getElementById(containerId);
                 if (!container) {

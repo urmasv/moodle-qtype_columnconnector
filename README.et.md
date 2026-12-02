@@ -93,7 +93,7 @@ Vastuste analüüsis on iga naabertulpade lahtripaar eraldi osa, kus loetakse, m
 
 ## Näidisküsimused
 
-`samples/columnconnector-naidised.xml` sisaldab näidisküsimusi Moodle XML
+`samples/columnconnector-samples.xml` sisaldab ingliskeelseid näidisküsimusi Moodle XML
 vormingus (impordi küsimustepanka).
 
 ## Litsents
