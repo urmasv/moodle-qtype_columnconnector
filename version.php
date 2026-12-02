@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_columnconnector';
-$plugin->version   = 2026120200;
+$plugin->version   = 2026120201;
 $plugin->requires  = 2022112800; // Moodle 4.1.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.2.3';
+$plugin->release   = '1.2.4';
 $plugin->supported = [401, 503];
