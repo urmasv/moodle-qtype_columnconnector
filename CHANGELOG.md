@@ -3,6 +3,13 @@
 All notable changes are recorded in this file.
 The dates follow the version stamp in `version.php` (YYYYMMDD).
 
+## 1.2.4 — 2026-12-02
+
+- Tests: the coverage information of the PHPUnit test classes is now given as `@covers`
+  tags in the class docblock instead of PHPUnit attributes, so that the code checker
+  passes on Moodle 4.1 and 4.5 (PHPUnit 9) as well as on Moodle 5.x.
+- No code or database changes.
+
 ## 1.2.3 — 2026-12-02
 
 - Review: formulas in "The correct answer is" are now rendered like in the cells,
